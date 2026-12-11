@@ -1,0 +1,89 @@
+name: Bug 报告
+description: 报告一个可复现的问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。为了让问题能被快速定位，请尽量提供完整的复现信息。
+        提交前建议先搜一下现有 Issue，同类问题可能已有结论。
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 现象
+      description: 实际发生了什么，你期望的是什么
+      placeholder: 调用 POST /api/v1/chat/stream 返回 500，期望正常返回 SSE 事件流
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      description: 越具体越好，最好能给出可直接执行的命令
+      placeholder: |
+        1. RAG_MODE=memory 启动 agent 与 gateway
+        2. 入库一份 PDF：curl -F "file=@a.pdf" ...
+        3. 提问：curl -N -X POST .../chat/stream ...
+        4. 观察到 ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: mode
+    attributes:
+      label: 运行模式
+      options:
+        - memory（零外部依赖）
+        - real（Milvus / MySQL / Redis / LLM）
+        - 两种模式都出现
+        - 不确定
+    validations:
+      required: true
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: 涉及组件
+      options:
+        - 网关（鉴权 / 限流 / SSE / 缓存）
+        - 解析与分块
+        - 检索与重排
+        - Agent 编排与工具路由
+        - MCP 工具
+        - 评测流水线
+        - Docker / 部署
+        - 其他
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: 版本或提交号
+      placeholder: v1.0.0 或 c30e8d0
+
+  - type: input
+    id: env
+    attributes:
+      label: 运行环境
+      placeholder: Windows 11 / JDK 17 / Python 3.11 / Docker 24
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相关日志
+      description: 网关或 Python 服务的报错片段。请先脱敏，不要贴 token 和密钥
+      render: shell
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 确认事项
+      options:
+        - label: 已搜索现有 Issue，未发现重复
+          required: true
+        - label: 日志中已移除密钥与个人信息
+          required: true

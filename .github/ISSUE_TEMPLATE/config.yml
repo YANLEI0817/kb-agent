@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 使用问题与经验交流
+    url: https://github.com/YANLEI0817/kb-agent/discussions
+    about: 配置、部署、指标口径、方案选型等问题，适合放到 Discussions
+  - name: 安全漏洞
+    url: https://github.com/YANLEI0817/kb-agent/blob/main/SECURITY.md
+    about: 安全问题请勿公开提交，按 SECURITY.md 的方式私下反馈

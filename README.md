@@ -2,12 +2,32 @@
 
 **面向企业内部制度、手册与 FAQ 的 RAG 问答系统。Java 网关管鉴权和流式输出，Python 服务管解析、检索与 Agent 编排，两侧用内网 Token 隔离。**
 
+[![CI](https://github.com/YANLEI0817/kb-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/YANLEI0817/kb-agent/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-2ea44f.svg)](LICENSE)
 [![Java](https://img.shields.io/badge/Java-17-orange.svg)](gateway/pom.xml)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4.5-6DB33F.svg)](gateway/pom.xml)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](agent/requirements.txt)
 [![Tests](https://img.shields.io/badge/tests-71%20passed-brightgreen.svg)](docs/TEST_REPORT_INCREMENT.md)
 [![RAG](https://img.shields.io/badge/RAG-Milvus%20%7C%20LangGraph-00A3E0.svg)](docs/DESIGN.md)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
+<details>
+<summary><b>English summary</b></summary>
+
+**KB Agent** is a two-service RAG platform for enterprise knowledge-base Q&A.
+
+A Spring Boot gateway handles auth, rate limiting, caching and SSE relay. A FastAPI service handles document parsing, 512/64 chunking, vector recall, reranking and LangGraph agent orchestration. The two communicate over an internal token, so an AI-side outage degrades the answer instead of breaking the gateway.
+
+Every answer carries a `citationId` that maps back to the source page, paragraph and character range. `RAG_MODE=memory` runs the full pipeline with no Milvus, no Redis, no MySQL and no API key. There are 71 integration tests and a 215-item evaluation set, and the metrics that missed their target are reported as measured, with attributions.
+
+```bash
+git clone https://github.com/YANLEI0817/kb-agent.git && cd kb-agent
+cp .env.example .env && docker compose up -d --build
+```
+
+See [快速开始](#快速开始) for the local setup, or [使用示例](#使用示例) for the API walkthrough.
+
+</details>
 
 - **零依赖起步**：`RAG_MODE=memory` 下不需要 Milvus、Redis、MySQL，也不需要任何 API Key，克隆下来就能跑通全链路
 - **答案必须能追溯**：每个返回片段带 `citationId`（形如 `policy#c0003`），可跳回原文页码、段落与字符区间
@@ -186,32 +206,45 @@ GET /api/v1/docs/demo-policy/chunks/demo-policy%23c0001
 
 ```mermaid
 flowchart TB
-    Client["客户端 / 内部系统"] -->|"Bearer Token"| GW
+    Client["客户端 / 内部系统"]
 
-    subgraph GW["kb-gateway · Java 17 / WebFlux :8080"]
-        direction TB
-        F1["AuthFilter 鉴权"] --> F2["RateLimitFilter 限流"]
-        F2 --> F3["QaCache 查询缓存"]
-        F3 --> CS["ChatService 事件编排"]
-        CS --> FB["LocalFallbackService 降级兜底"]
+    subgraph GW["网关层 · kb-gateway :8080"]
+        G0["HTTP 入口"]
+        G1["鉴权<br/>AuthFilter"]
+        G2["限流<br/>RateLimitFilter"]
+        G3["缓存<br/>QaCache"]
+        G4["编排<br/>ChatService"]
+        G5["兜底<br/>LocalFallback"]
+        G0 --> G1 --> G2 --> G3 --> G4
+        G4 --> G5
     end
 
-    CS -->|"X-Internal-Token"| AG
-
-    subgraph AG["kb-agent · Python 3.11 / FastAPI :8001"]
-        direction TB
-        P["Parser 解析"] --> C["Chunker 512/64"]
-        C --> E["Embedding"]
-        E --> V["VectorStore 召回"]
-        V --> R["Reranker 重排"]
-        R --> G["AgentGraph 工具路由"]
-        G --> M["MCP ToolRegistry"]
+    subgraph AG["AI 层 · kb-agent :8001"]
+        A0["内部接口<br/>/internal/*"]
+        A1["解析<br/>Parser"]
+        A2["分块<br/>512 / 64"]
+        A3["向量化<br/>Embedding"]
+        A4["召回<br/>VectorStore"]
+        A5["重排<br/>Reranker"]
+        A6["编排<br/>AgentGraph"]
+        A7["工具<br/>MCP Registry"]
+        A0 --> A1 --> A2 --> A3 --> A4 --> A5 --> A6
+        A6 --> A7
     end
 
-    V -.->|"real 模式"| Milvus[("Milvus")]
-    G -.->|"real 模式"| MySQL[("MySQL")]
-    F3 -.->|"real 模式"| Redis[("Redis")]
-    G -.->|"real 模式"| LLM["LLM Provider"]
+    subgraph DEP["真实依赖 · 仅 RAG_MODE=real 时启用"]
+        D1[("Milvus")]
+        D2[("MySQL")]
+        D3[("Redis")]
+        D4["LLM API"]
+    end
+
+    Client -->|"Bearer Token"| G0
+    G4 -->|"X-Internal-Token"| A0
+    A4 -.-> D1
+    A6 -.-> D2
+    A6 -.-> D4
+    G3 -.-> D3
 ```
 
 一次提问的完整时序：
@@ -525,6 +558,11 @@ python eval/run_token_compare.py    # → eval/reports/token_compare.{json,md}
 .
 ├── docker-compose.yml             # 编排；real 组件走 profile
 ├── .env.example                   # 全部环境变量样例
+├── CONTRIBUTING.md SECURITY.md    # 贡献指南 / 安全策略
+├── .github/
+│   ├── workflows/ci.yml           # CI：语法、导入、Java 打包、文档校验
+│   ├── ISSUE_TEMPLATE/            # Bug 与特性模板
+│   └── pull_request_template.md
 ├── gateway/                       # Java 网关（23 个源文件）
 │   ├── pom.xml
 │   └── src/main/java/com/enterprise/kb/gateway/
@@ -602,26 +640,31 @@ python eval/run_token_compare.py    # → eval/reports/token_compare.{json,md}
 
 ## 贡献指南
 
-欢迎提 Issue 和 PR。流程很短：
+欢迎提 Issue 和 PR。完整流程、代码约定和评审关注点写在 [CONTRIBUTING.md](CONTRIBUTING.md)，这里只列最短路径：
 
 ```bash
 git checkout -b feat/your-feature
 # 改代码
-python -m compileall agent eval tests     # 语法校验
-python -m unittest discover -s tests -p "test_*.py"   # 全量回归
+python -m compileall agent eval tests                    # 语法校验
+python -m unittest discover -s tests -p "test_*.py"      # 全量回归
 git commit -m "feat: 一句话说清做了什么"
 git push origin feat/your-feature
 ```
 
-几点约定：
+几点底线：
 
-- 提交信息用 `feat:` / `fix:` / `docs:` / `test:` / `refactor:` 前缀
-- 新增能力请带测试，降级路径也要覆盖
-- 改接口请同步更新 `docs/PRD.md` 的契约表
-- Python 保持 4 空格缩进，Java 保持 4 空格、类名大驼峰
-- 不要提交 `agent/data/*.sqlite3`、`tests/logs/`、`.env`，`.gitignore` 已覆盖
+- 新增能力要带测试，降级路径也要覆盖
+- 改了接口契约同步更新 `docs/PRD.md`
+- 影响检索或生成质量的改动，请附 `eval/run_eval.py` 的前后对比
+- 安全问题不要开公开 Issue，按 [SECURITY.md](SECURITY.md) 反馈
 
-发现安全问题请走私信，不要直接开公开 Issue。
+CI 会检查 Python 语法与导入、Java 打包、YAML 与 README 章节完整性，红了先修再 review。
+
+## 参与讨论
+
+- [Discussions](https://github.com/YANLEI0817/kb-agent/discussions) — 配置、部署、指标口径、方案选型等开放讨论
+- [Issues](https://github.com/YANLEI0817/kb-agent/issues) — 缺陷与特性建议，有模板引导
+- [路线图](#路线图) — 已在计划内的事项，避免重复提
 
 ## 许可证
 
