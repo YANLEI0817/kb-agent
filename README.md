@@ -243,7 +243,7 @@ sequenceDiagram
 ### 方式一：Docker Compose（推荐）
 
 ```bash
-git clone https://github.com/<your-name>/kb-agent.git
+git clone https://github.com/YANLEI0817/kb-agent.git
 cd kb-agent
 cp .env.example .env          # 本地跑可直接用默认值
 docker compose up -d --build  # 只起 gateway + agent，零外部依赖
