@@ -205,52 +205,37 @@ GET /api/v1/docs/demo-policy/chunks/demo-policy%23c0001
 ## 系统架构
 
 ```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 30, "rankSpacing": 38}}}%%
 flowchart TB
-    Client["客户端 / 内部系统"]
-
-    subgraph GW[" "]
-        G0["HTTP 入口"]
-        G1["鉴权<br/>AuthFilter"]
-        G2["限流<br/>RateLimitFilter"]
-        G3["缓存<br/>QaCache"]
-        G4["编排<br/>ChatService"]
-        G5["兜底<br/>LocalFallback"]
-        G0 --> G1 --> G2 --> G3 --> G4
+    C["客户端"]
+    subgraph S1[" "]
+        G1["鉴权"]
+        G2["限流"]
+        G3["缓存"]
+        G4["SSE 编排"]
+        G5["降级兜底"]
+        G1 --> G2 --> G3 --> G4
         G4 --> G5
-        GTAG["kb-gateway · 网关 :8080"]:::layer
+        T1["网关 8080"]:::layer
     end
-
-    subgraph AG[" "]
-        A0["内部接口<br/>/internal/*"]
-        A1["解析<br/>Parser"]
-        A2["分块<br/>512 / 64"]
-        A3["向量化<br/>Embedding"]
-        A4["召回<br/>VectorStore"]
-        A5["重排<br/>Reranker"]
-        A6["编排<br/>AgentGraph"]
-        A7["工具<br/>MCP Registry"]
-        A0 --> A1 --> A2 --> A3 --> A4 --> A5 --> A6
+    subgraph S2[" "]
+        A1["解析"]
+        A2["分块 512/64"]
+        A3["向量化"]
+        A4["召回"]
+        A5["重排"]
+        A6["Agent 编排"]
+        A7["MCP 工具"]
+        A1 --> A2 --> A3 --> A4 --> A5 --> A6
         A6 --> A7
-        ATAG["kb-agent · AI 服务 :8001"]:::layer
+        T2["AI 服务 8001"]:::layer
     end
-
-    subgraph DEP[" "]
-        D1[("Milvus")]
-        D2[("MySQL")]
-        D3[("Redis")]
-        D4["LLM API"]
-        DTAG["真实依赖 · 仅 RAG_MODE=real"]:::layer
-    end
-
-    Client -->|"Bearer Token"| G0
-    G4 -->|"X-Internal-Token"| A0
-    A4 -.-> D1
-    A6 -.-> D2
-    A6 -.-> D4
-    G3 -.-> D3
-
+    C -->|"Bearer Token"| G1
+    G4 -->|"内网 Token"| A1
     classDef layer fill:#fff8e1,stroke:#d9a406,stroke-width:1px,font-weight:bold
 ```
+
+图中只画了主链路。`RAG_MODE=real` 时，缓存接 Redis、召回接 Milvus、元数据与工单接 MySQL、生成接 LLM API；memory 模式下这几个位置换成内存实现，调用链形状不变。
 
 一次提问的完整时序：
 
