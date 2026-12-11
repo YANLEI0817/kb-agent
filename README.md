@@ -208,7 +208,7 @@ GET /api/v1/docs/demo-policy/chunks/demo-policy%23c0001
 flowchart TB
     Client["客户端 / 内部系统"]
 
-    subgraph GW["网关层 · kb-gateway :8080"]
+    subgraph GW[" "]
         G0["HTTP 入口"]
         G1["鉴权<br/>AuthFilter"]
         G2["限流<br/>RateLimitFilter"]
@@ -217,9 +217,10 @@ flowchart TB
         G5["兜底<br/>LocalFallback"]
         G0 --> G1 --> G2 --> G3 --> G4
         G4 --> G5
+        GTAG["kb-gateway · 网关 :8080"]:::layer
     end
 
-    subgraph AG["AI 层 · kb-agent :8001"]
+    subgraph AG[" "]
         A0["内部接口<br/>/internal/*"]
         A1["解析<br/>Parser"]
         A2["分块<br/>512 / 64"]
@@ -230,13 +231,15 @@ flowchart TB
         A7["工具<br/>MCP Registry"]
         A0 --> A1 --> A2 --> A3 --> A4 --> A5 --> A6
         A6 --> A7
+        ATAG["kb-agent · AI 服务 :8001"]:::layer
     end
 
-    subgraph DEP["真实依赖 · 仅 RAG_MODE=real 时启用"]
+    subgraph DEP[" "]
         D1[("Milvus")]
         D2[("MySQL")]
         D3[("Redis")]
         D4["LLM API"]
+        DTAG["真实依赖 · 仅 RAG_MODE=real"]:::layer
     end
 
     Client -->|"Bearer Token"| G0
@@ -245,6 +248,8 @@ flowchart TB
     A6 -.-> D2
     A6 -.-> D4
     G3 -.-> D3
+
+    classDef layer fill:#fff8e1,stroke:#d9a406,stroke-width:1px,font-weight:bold
 ```
 
 一次提问的完整时序：
