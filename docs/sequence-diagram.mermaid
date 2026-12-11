@@ -1,0 +1,34 @@
+sequenceDiagram
+    autonumber
+    participant U as 客户端
+    participant GW as Java网关 ChatController/ChatService
+    participant FL as Auth/RateLimit Filter
+    participant CA as QaCache
+    participant PY as FastAPI /internal/chat/stream
+    participant RG as RagPipeline+AgentGraph
+
+    U->>GW: POST /api/v1/chat/stream (question, sessionId, topK)
+    GW->>FL: 校验 accessToken + 令牌桶
+    FL-->>GW: 通过(appId) / 401 / 429
+    GW->>GW: 校验question、截断2000、钳制topK
+    GW->>CA: get(qa:{sha256(norm+topK)})
+    alt 缓存命中
+        CA-->>GW: CachedAnswer
+        GW-->>U: token* → citation* → done(cacheHit=true)
+    else 未命中且 Python 可用
+        GW->>PY: POST /internal/chat/stream (X-Internal-Token, X-Request-Id)
+        PY->>PY: security.py 校验内网Token
+        PY->>RG: 路由→检索→重排→流式生成
+        loop 每个 token
+            RG-->>PY: token(delta)
+            PY-->>GW: SSE token
+            GW-->>U: SSE token
+        end
+        RG-->>PY: citation[] + result(full)
+        PY-->>GW: SSE citation* → result
+        GW->>CA: put(key, answer)
+        GW-->>U: SSE citation* → done(cacheHit=false, truncated, clamped)
+    else Python 不可用 / 超时 / 熔断打开
+        GW->>GW: LocalFallbackService.fallbackEvents()
+        GW-->>U: token*(确定性兜底) → done(degraded=true, cacheHit=false)
+    end

@@ -1,0 +1,70 @@
+server:
+  # 使用私有变量名，避免宿主环境 SERVER__PORT 被 Spring 宽松绑定覆盖
+  port: ${KB_GATEWAY_PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: kb-gateway
+  codec:
+    # 20MB 上传 + 少量 multipart 头部余量；超限由 DocumentService/GlobalExceptionHandler 返回 413
+    max-in-memory-size: 21MB
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+
+gateway:
+  mode: ${RAG_MODE:memory}
+  # memory | redis；默认 memory，零外部依赖
+  cache-mode: ${GATEWAY_CACHE_MODE:memory}
+  auth:
+    app-id: ${APP_ID:demo-app}
+    app-secret: ${APP_SECRET:demo-secret-change-me}
+    secret: ${AUTH_SECRET:change-me-auth-secret}
+    expire-seconds: 3600
+  rate-limit:
+    capacity: ${RATE_LIMIT_CAPACITY:60}
+    refill-per-second: ${RATE_LIMIT_REFILL:1}
+  agent:
+    base-url: ${AGENT_BASE_URL:http://127.0.0.1:8001}
+    internal-token: ${INTERNAL_TOKEN:change-me-internal-token}
+    connect-timeout-ms: ${AGENT_CONNECT_TIMEOUT_MS:500}
+    response-timeout-ms: ${AGENT_RESPONSE_TIMEOUT_MS:3000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+      group:
+        liveness:
+          include: ping
+  health:
+    diskspace:
+      enabled: false
+    # 决策 A7：overall health 恒 UP；未接 Redis 时不能让 Redis 指示器把 overall 拉成 DOWN
+    redis:
+      enabled: false
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      kbAgent:
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 3
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 2
+
+# DESIGN §7.4 结构化日志（MDC 中缺失字段输出空串）
+logging:
+  pattern:
+    console: '{"ts":"%d{yyyy-MM-dd''T''HH:mm:ss.SSSXXX}","level":"%level","logger":"%logger","message":"%msg","requestId":"%X{requestId:-}","sessionId":"%X{sessionId:-}","mode":"%X{mode:-}","degraded":"%X{degraded:-}","cacheHit":"%X{cacheHit:-}","route":"%X{route:-}","toolName":"%X{toolName:-}","retryCount":"%X{retryCount:-}","latencyMs":"%X{latencyMs:-}","errorCode":"%X{errorCode:-}"}%n'
+  level:
+    root: ${LOG_LEVEL:INFO}
+    org.springframework.web: WARN
+    reactor.netty: WARN

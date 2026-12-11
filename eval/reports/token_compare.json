@@ -1,0 +1,1168 @@
+{
+  "meta": {
+    "generatedAt": "2026-12-11T02:32:03Z",
+    "datasetPath": "E:\\实习\\eval\\dataset.jsonl",
+    "corpusDir": "E:\\实习\\eval\\corpus",
+    "topK": 3,
+    "tokenSampleSize": 50,
+    "corpusSource": "自建样例/合成语料（决策 F，非生产语料）",
+    "ragMode": "memory",
+    "embedding": "HashEmbedding",
+    "corpusChars": 4093,
+    "corpusChunks": 49,
+    "tokenPolicy": "estimate_tokens(text) = ceil(cjk + other/4)，其中 cjk = 文本中 U+4E00–U+9FFF 汉字个数，other = len(text) - cjk。即中文 1 字符≈1 token、非中文 4 字符≈1 token（PRD Q4）。"
+  },
+  "summary": {
+    "sampleSize": 50,
+    "errored": 0,
+    "corpusBaselineTokens": 3727,
+    "avgBaselineTokens": 1243.2,
+    "avgRagTokens": 623.36,
+    "avgDropRate": 0.3025,
+    "medianDropRate": 0.427,
+    "minDropRate": -0.8988,
+    "maxDropRate": 0.7747,
+    "negativeDropCount": 10,
+    "byType": {
+      "normal": {
+        "n": 17,
+        "avgBaselineTokens": 2113.0,
+        "avgRagTokens": 707.12,
+        "avgDropRate": 0.6654,
+        "negativeDropCount": 0
+      },
+      "table": {
+        "n": 17,
+        "avgBaselineTokens": 415.0,
+        "avgRagTokens": 493.41,
+        "avgDropRate": -0.1889,
+        "negativeDropCount": 10
+      },
+      "cross_doc": {
+        "n": 16,
+        "avgBaselineTokens": 1199.0,
+        "avgRagTokens": 672.44,
+        "avgDropRate": 0.4392,
+        "negativeDropCount": 0
+      }
+    }
+  },
+  "perQuestion": [
+    {
+      "id": "q001",
+      "type": "normal",
+      "question": "制度中「本制度适用于公司全体在职员工及劳务派遣人员」是怎么规定的？",
+      "expectedDocIds": [
+        "doc_eval_policy"
+      ],
+      "baselineChars": 2256,
+      "baselineCjk": 2065,
+      "baselineOther": 191,
+      "baselineTokens": 2113,
+      "hitChunkIds": [
+        "doc_eval_policy#c0001",
+        "doc_eval_policy#c0020",
+        "doc_eval_policy#c0010"
+      ],
+      "hitTokens": 332,
+      "answerTokens": 458,
+      "ragTokens": 790,
+      "dropRate": 0.6261,
+      "error": null
+    },
+    {
+      "id": "q131",
+      "type": "table",
+      "question": "查表：当城市是「北京」时，住宿标准和报销上限分别是什么？",
+      "expectedDocIds": [
+        "doc_eval_table"
+      ],
+      "baselineChars": 532,
+      "baselineCjk": 376,
+      "baselineOther": 156,
+      "baselineTokens": 415,
+      "hitChunkIds": [
+        "doc_eval_table#c0001",
+        "doc_eval_table#c0000",
+        "doc_eval_table#c0002"
+      ],
+      "hitTokens": 105,
+      "answerTokens": 223,
+      "ragTokens": 328,
+      "dropRate": 0.2096,
+      "error": null
+    },
+    {
+      "id": "q176",
+      "type": "cross_doc",
+      "question": "关于数据备份，IT 运维管理规范与安全生产管理规定分别有哪些要求？",
+      "expectedDocIds": [
+        "doc_eval_cross_a",
+        "doc_eval_cross_b"
+      ],
+      "baselineChars": 1305,
+      "baselineCjk": 1163,
+      "baselineOther": 142,
+      "baselineTokens": 1199,
+      "hitChunkIds": [
+        "doc_eval_cross_b#c0000",
+        "doc_eval_cross_a#c0000",
+        "doc_eval_cross_b#c0001"
+      ],
+      "hitTokens": 282,
+      "answerTokens": 407,
+      "ragTokens": 689,
+      "dropRate": 0.4254,
+      "error": null
+    },
+    {
+      "id": "q002",
+      "type": "normal",
+      "question": "关于「凡与公司签订劳动合同或劳务协议的人员」，公司有哪些具体要求？",
+      "expectedDocIds": [
+        "doc_eval_policy"
+      ],
+      "baselineChars": 2256,
+      "baselineCjk": 2065,
+      "baselineOther": 191,
+      "baselineTokens": 2113,
+      "hitChunkIds": [
+        "doc_eval_policy#c0001",
+        "doc_eval_policy#c0013",
+        "doc_eval_policy#c0005"
+      ],
+      "hitTokens": 329,
+      "answerTokens": 454,
+      "ragTokens": 783,
+      "dropRate": 0.6294,
+      "error": null
+    },
+    {
+      "id": "q132",
+      "type": "table",
+      "question": "「北京」对应的住宿标准与报销上限是多少？",
+      "expectedDocIds": [
+        "doc_eval_table"
+      ],
+      "baselineChars": 532,
+      "baselineCjk": 376,
+      "baselineOther": 156,
+      "baselineTokens": 415,
+      "hitChunkIds": [
+        "doc_eval_table#c0001",
+        "doc_eval_table#c0000",
+        "doc_eval_table#c0003"
+      ],
+      "hitTokens": 105,
+      "answerTokens": 216,
+      "ragTokens": 321,
+      "dropRate": 0.2265,
+      "error": null
+    },
+    {
+      "id": "q177",
+      "type": "cross_doc",
+      "question": "数据备份在运维侧和安全生产侧的要求有什么不同？",
+      "expectedDocIds": [
+        "doc_eval_cross_a",
+        "doc_eval_cross_b"
+      ],
+      "baselineChars": 1305,
+      "baselineCjk": 1163,
+      "baselineOther": 142,
+      "baselineTokens": 1199,
+      "hitChunkIds": [
+        "doc_eval_cross_b#c0000",
+        "doc_eval_cross_b#c0001",
+        "doc_eval_policy#c0013"
+      ],
+      "hitTokens": 280,
+      "answerTokens": 398,
+      "ragTokens": 678,
+      "dropRate": 0.4345,
+      "error": null
+    },
+    {
+      "id": "q003",
+      "type": "normal",
+      "question": "请说明「各部门可依据本制度制定实施细则」的执行标准。",
+      "expectedDocIds": [
+        "doc_eval_policy"
+      ],
+      "baselineChars": 2256,
+      "baselineCjk": 2065,
+      "baselineOther": 191,
+      "baselineTokens": 2113,
+      "hitChunkIds": [
+        "doc_eval_policy#c0001",
+        "doc_eval_policy#c0009",
+        "doc_eval_policy#c0020"
+      ],
+      "hitTokens": 322,
+      "answerTokens": 441,
+      "ragTokens": 763,
+      "dropRate": 0.6389,
+      "error": null
+    },
+    {
+      "id": "q133",
+      "type": "table",
+      "question": "在制度表格中，城市为「北京」的这一行有哪些内容？",
+      "expectedDocIds": [
+        "doc_eval_table"
+      ],
+      "baselineChars": 532,
+      "baselineCjk": 376,
+      "baselineOther": 156,
+      "baselineTokens": 415,
+      "hitChunkIds": [
+        "doc_eval_policy#c0002",
+        "doc_eval_policy#c0001",
+        "doc_eval_policy#c0014"
+      ],
+      "hitTokens": 336,
+      "answerTokens": 452,
+      "ragTokens": 788,
+      "dropRate": -0.8988,
+      "error": null
+    },
+    {
+      "id": "q178",
+      "type": "cross_doc",
+      "question": "《IT 运维管理规范》和《安全生产管理规定》对数据备份分别是怎样规定的？",
+      "expectedDocIds": [
+        "doc_eval_cross_a",
+        "doc_eval_cross_b"
+      ],
+      "baselineChars": 1305,
+      "baselineCjk": 1163,
+      "baselineOther": 142,
+      "baselineTokens": 1199,
+      "hitChunkIds": [
+        "doc_eval_cross_b#c0000",
+        "doc_eval_cross_a#c0000",
+        "doc_eval_policy#c0019"
+      ],
+      "hitTokens": 296,
+      "answerTokens": 422,
+      "ragTokens": 718,
+      "dropRate": 0.4012,
+      "error": null
+    },
+    {
+      "id": "q004",
+      "type": "normal",
+      "question": "制度中「员工出差住宿按城市等级分档控制」是怎么规定的？",
+      "expectedDocIds": [
+        "doc_eval_policy"
+      ],
+      "baselineChars": 2256,
+      "baselineCjk": 2065,
+      "baselineOther": 191,
+      "baselineTokens": 2113,
+      "hitChunkIds": [
+        "doc_eval_policy#c0002",
+        "doc_eval_policy#c0001",
+        "doc_eval_policy#c0011"
+      ],
+      "hitTokens": 349,
+      "answerTokens": 468,
+      "ragTokens": 817,
+      "dropRate": 0.6133,
+      "error": null
+    },
+    {
+      "id": "q134",
+      "type": "table",
+      "question": "如果城市是「北京」，那么住宿标准怎么规定？",
+      "expectedDocIds": [
+        "doc_eval_table"
+      ],
+      "baselineChars": 532,
+      "baselineCjk": 376,
+      "baselineOther": 156,
+      "baselineTokens": 415,
+      "hitChunkIds": [
+        "doc_eval_table#c0001",
+        "doc_eval_table#c0000",
+        "doc_eval_policy#c0002"
+      ],
+      "hitTokens": 196,
+      "answerTokens": 308,
+      "ragTokens": 504,
+      "dropRate": -0.2145,
+      "error": null
+    },
+    {
+      "id": "q179",
+      "type": "cross_doc",
+      "question": "数据备份需要同时满足运维与安全两方面的哪些要求？",
+      "expectedDocIds": [
+        "doc_eval_cross_a",
+        "doc_eval_cross_b"
+      ],
+      "baselineChars": 1305,
+      "baselineCjk": 1163,
+      "baselineOther": 142,
+      "baselineTokens": 1199,
+      "hitChunkIds": [
+        "doc_eval_cross_a#c0000",
+        "doc_eval_cross_b#c0000",
+        "doc_eval_cross_b#c0003"
+      ],
+      "hitTokens": 277,
+      "answerTokens": 397,
+      "ragTokens": 674,
+      "dropRate": 0.4379,
+      "error": null
+    },
+    {
+      "id": "q005",
+      "type": "normal",
+      "question": "关于「超标部分由员工自理，特殊情况须事先取得分管副总书面批准」，公司有哪些具体要求？",
+      "expectedDocIds": [
+        "doc_eval_policy"
+      ],
+      "baselineChars": 2256,
+      "baselineCjk": 2065,
+      "baselineOther": 191,
+      "baselineTokens": 2113,
+      "hitChunkIds": [
+        "doc_eval_policy#c0002",
+        "doc_eval_table#c0004",
+        "doc_eval_table#c0006"
+      ],
+      "hitTokens": 190,
+      "answerTokens": 322,
+      "ragTokens": 512,
+      "dropRate": 0.7577,
+      "error": null
+    },
+    {
+      "id": "q135",
+      "type": "table",
+      "question": "城市为「北京」的记录里，报销上限填的是什么？",
+      "expectedDocIds": [
+        "doc_eval_table"
+      ],
+      "baselineChars": 532,
+      "baselineCjk": 376,
+      "baselineOther": 156,
+      "baselineTokens": 415,
+      "hitChunkIds": [
+        "doc_eval_policy#c0002",
+        "doc_eval_table#c0001",
+        "doc_eval_policy#c0004"
+      ],
+      "hitTokens": 248,
+      "answerTokens": 362,
+      "ragTokens": 610,
+      "dropRate": -0.4699,
+      "error": null
+    },
+    {
+      "id": "q180",
+      "type": "cross_doc",
+      "question": "同时查阅两份制度：数据备份的具体要求包括哪些？",
+      "expectedDocIds": [
+        "doc_eval_cross_a",
+        "doc_eval_cross_b"
+      ],
+      "baselineChars": 1305,
+      "baselineCjk": 1163,
+      "baselineOther": 142,
+      "baselineTokens": 1199,
+      "hitChunkIds": [
+        "doc_eval_cross_a#c0000",
+        "doc_eval_cross_b#c0000",
+        "doc_eval_policy#c0011"
+      ],
+      "hitTokens": 312,
+      "answerTokens": 429,
+      "ragTokens": 741,
+      "dropRate": 0.382,
+      "error": null
+    },
+    {
+      "id": "q006",
+      "type": "normal",
+      "question": "制度中「出差交通优先选择高铁二等座或经济舱」是怎么规定的？",
+      "expectedDocIds": [
+        "doc_eval_policy"
+      ],
+      "baselineChars": 2256,
+      "baselineCjk": 2065,
+      "baselineOther": 191,
+      "baselineTokens": 2113,
+      "hitChunkIds": [
+        "doc_eval_policy#c0003",
+        "doc_eval_policy#c0006",
+        "doc_eval_policy#c0001"
+      ],
+      "hitTokens": 344,
+      "answerTokens": 466,
+      "ragTokens": 810,
+      "dropRate": 0.6167,
+      "error": null
+    },
+    {
+      "id": "q136",
+      "type": "table",
+      "question": "查表：当城市是「上海」时，住宿标准和报销上限分别是什么？",
+      "expectedDocIds": [
+        "doc_eval_table"
+      ],
+      "baselineChars": 532,
+      "baselineCjk": 376,
+      "baselineOther": 156,
+      "baselineTokens": 415,
+      "hitChunkIds": [
+        "doc_eval_table#c0002",
+        "doc_eval_table#c0000",
+        "doc_eval_table#c0003"
+      ],
+      "hitTokens": 107,
+      "answerTokens": 225,
+      "ragTokens": 332,
+      "dropRate": 0.2,
+      "error": null
+    },
+    {
+      "id": "q181",
+      "type": "cross_doc",
+      "question": "关于应急预案，IT 运维管理规范与安全生产管理规定分别有哪些要求？",
+      "expectedDocIds": [
+        "doc_eval_cross_a",
+        "doc_eval_cross_b"
+      ],
+      "baselineChars": 1305,
+      "baselineCjk": 1163,
+      "baselineOther": 142,
+      "baselineTokens": 1199,
+      "hitChunkIds": [
+        "doc_eval_cross_b#c0001",
+        "doc_eval_cross_b#c0000",
+        "doc_eval_cross_a#c0000"
+      ],
+      "hitTokens": 282,
+      "answerTokens": 407,
+      "ragTokens": 689,
+      "dropRate": 0.4254,
+      "error": null
+    },
+    {
+      "id": "q007",
+      "type": "normal",
+      "question": "关于「市内交通凭票据实报实销，单日上限一百元」，公司有哪些具体要求？",
+      "expectedDocIds": [
+        "doc_eval_policy"
+      ],
+      "baselineChars": 2256,
+      "baselineCjk": 2065,
+      "baselineOther": 191,
+      "baselineTokens": 2113,
+      "hitChunkIds": [
+        "doc_eval_policy#c0003",
+        "doc_eval_table#c0008",
+        "doc_eval_policy#c0005"
+      ],
+      "hitTokens": 295,
+      "answerTokens": 420,
+      "ragTokens": 715,
+      "dropRate": 0.6616,
+      "error": null
+    },
+    {
+      "id": "q137",
+      "type": "table",
+      "question": "「上海」对应的住宿标准与报销上限是多少？",
+      "expectedDocIds": [
+        "doc_eval_table"
+      ],
+      "baselineChars": 532,
+      "baselineCjk": 376,
+      "baselineOther": 156,
+      "baselineTokens": 415,
+      "hitChunkIds": [
+        "doc_eval_table#c0001",
+        "doc_eval_table#c0002",
+        "doc_eval_table#c0000"
+      ],
+      "hitTokens": 105,
+      "answerTokens": 216,
+      "ragTokens": 321,
+      "dropRate": 0.2265,
+      "error": null
+    },
+    {
+      "id": "q182",
+      "type": "cross_doc",
+      "question": "应急预案在运维侧和安全生产侧的要求有什么不同？",
+      "expectedDocIds": [
+        "doc_eval_cross_a",
+        "doc_eval_cross_b"
+      ],
+      "baselineChars": 1305,
+      "baselineCjk": 1163,
+      "baselineOther": 142,
+      "baselineTokens": 1199,
+      "hitChunkIds": [
+        "doc_eval_cross_b#c0001",
+        "doc_eval_cross_a#c0001",
+        "doc_eval_cross_b#c0004"
+      ],
+      "hitTokens": 241,
+      "answerTokens": 360,
+      "ragTokens": 601,
+      "dropRate": 0.4987,
+      "error": null
+    },
+    {
+      "id": "q008",
+      "type": "normal",
+      "question": "请说明「使用网约车须在报销单注明起止地点与事由」的执行标准。",
+      "expectedDocIds": [
+        "doc_eval_policy"
+      ],
+      "baselineChars": 2256,
+      "baselineCjk": 2065,
+      "baselineOther": 191,
+      "baselineTokens": 2113,
+      "hitChunkIds": [
+        "doc_eval_policy#c0003",
+        "doc_eval_policy#c0006",
+        "doc_eval_policy#c0007"
+      ],
+      "hitTokens": 338,
+      "answerTokens": 461,
+      "ragTokens": 799,
+      "dropRate": 0.6219,
+      "error": null
+    },
+    {
+      "id": "q138",
+      "type": "table",
+      "question": "在制度表格中，城市为「上海」的这一行有哪些内容？",
+      "expectedDocIds": [
+        "doc_eval_table"
+      ],
+      "baselineChars": 532,
+      "baselineCjk": 376,
+      "baselineOther": 156,
+      "baselineTokens": 415,
+      "hitChunkIds": [
+        "doc_eval_policy#c0002",
+        "doc_eval_policy#c0001",
+        "doc_eval_cross_a#c0001"
+      ],
+      "hitTokens": 323,
+      "answerTokens": 439,
+      "ragTokens": 762,
+      "dropRate": -0.8361,
+      "error": null
+    },
+    {
+      "id": "q183",
+      "type": "cross_doc",
+      "question": "《IT 运维管理规范》和《安全生产管理规定》对应急预案分别是怎样规定的？",
+      "expectedDocIds": [
+        "doc_eval_cross_a",
+        "doc_eval_cross_b"
+      ],
+      "baselineChars": 1305,
+      "baselineCjk": 1163,
+      "baselineOther": 142,
+      "baselineTokens": 1199,
+      "hitChunkIds": [
+        "doc_eval_cross_b#c0000",
+        "doc_eval_cross_b#c0001",
+        "doc_eval_cross_a#c0000"
+      ],
+      "hitTokens": 282,
+      "answerTokens": 408,
+      "ragTokens": 690,
+      "dropRate": 0.4245,
+      "error": null
+    },
+    {
+      "id": "q009",
+      "type": "normal",
+      "question": "「自驾出差按每公里一点二元补贴油费与折旧」有没有上限或者限制条件？",
+      "expectedDocIds": [
+        "doc_eval_policy"
+      ],
+      "baselineChars": 2256,
+      "baselineCjk": 2065,
+      "baselineOther": 191,
+      "baselineTokens": 2113,
+      "hitChunkIds": [
+        "doc_eval_policy#c0003",
+        "doc_eval_policy#c0002",
+        "doc_eval_cross_b#c0007"
+      ],
+      "hitTokens": 299,
+      "answerTokens": 425,
+      "ragTokens": 724,
+      "dropRate": 0.6574,
+      "error": null
+    },
+    {
+      "id": "q139",
+      "type": "table",
+      "question": "如果城市是「上海」，那么住宿标准怎么规定？",
+      "expectedDocIds": [
+        "doc_eval_table"
+      ],
+      "baselineChars": 532,
+      "baselineCjk": 376,
+      "baselineOther": 156,
+      "baselineTokens": 415,
+      "hitChunkIds": [
+        "doc_eval_table#c0002",
+        "doc_eval_policy#c0002",
+        "doc_eval_table#c0000"
+      ],
+      "hitTokens": 198,
+      "answerTokens": 310,
+      "ragTokens": 508,
+      "dropRate": -0.2241,
+      "error": null
+    },
+    {
+      "id": "q184",
+      "type": "cross_doc",
+      "question": "应急预案需要同时满足运维与安全两方面的哪些要求？",
+      "expectedDocIds": [
+        "doc_eval_cross_a",
+        "doc_eval_cross_b"
+      ],
+      "baselineChars": 1305,
+      "baselineCjk": 1163,
+      "baselineOther": 142,
+      "baselineTokens": 1199,
+      "hitChunkIds": [
+        "doc_eval_cross_a#c0001",
+        "doc_eval_cross_b#c0001",
+        "doc_eval_cross_a#c0000"
+      ],
+      "hitTokens": 277,
+      "answerTokens": 396,
+      "ragTokens": 673,
+      "dropRate": 0.4387,
+      "error": null
+    },
+    {
+      "id": "q010",
+      "type": "normal",
+      "question": "制度中「出差期间伙食补助按自然日计算」是怎么规定的？",
+      "expectedDocIds": [
+        "doc_eval_policy"
+      ],
+      "baselineChars": 2256,
+      "baselineCjk": 2065,
+      "baselineOther": 191,
+      "baselineTokens": 2113,
+      "hitChunkIds": [
+        "doc_eval_policy#c0004",
+        "doc_eval_policy#c0006",
+        "doc_eval_policy#c0001"
+      ],
+      "hitTokens": 337,
+      "answerTokens": 456,
+      "ragTokens": 793,
+      "dropRate": 0.6247,
+      "error": null
+    },
+    {
+      "id": "q140",
+      "type": "table",
+      "question": "城市为「上海」的记录里，报销上限填的是什么？",
+      "expectedDocIds": [
+        "doc_eval_table"
+      ],
+      "baselineChars": 532,
+      "baselineCjk": 376,
+      "baselineOther": 156,
+      "baselineTokens": 415,
+      "hitChunkIds": [
+        "doc_eval_policy#c0002",
+        "doc_eval_table#c0002",
+        "doc_eval_policy#c0004"
+      ],
+      "hitTokens": 250,
+      "answerTokens": 364,
+      "ragTokens": 614,
+      "dropRate": -0.4795,
+      "error": null
+    },
+    {
+      "id": "q185",
+      "type": "cross_doc",
+      "question": "同时查阅两份制度：应急预案的具体要求包括哪些？",
+      "expectedDocIds": [
+        "doc_eval_cross_a",
+        "doc_eval_cross_b"
+      ],
+      "baselineChars": 1305,
+      "baselineCjk": 1163,
+      "baselineOther": 142,
+      "baselineTokens": 1199,
+      "hitChunkIds": [
+        "doc_eval_cross_b#c0001",
+        "doc_eval_policy#c0011",
+        "doc_eval_cross_a#c0001"
+      ],
+      "hitTokens": 285,
+      "answerTokens": 402,
+      "ragTokens": 687,
+      "dropRate": 0.427,
+      "error": null
+    },
+    {
+      "id": "q011",
+      "type": "normal",
+      "question": "关于「已由客户或主办方安排用餐的」，公司有哪些具体要求？",
+      "expectedDocIds": [
+        "doc_eval_policy"
+      ],
+      "baselineChars": 2256,
+      "baselineCjk": 2065,
+      "baselineOther": 191,
+      "baselineTokens": 2113,
+      "hitChunkIds": [
+        "doc_eval_cross_b#c0002",
+        "doc_eval_cross_a#c0002",
+        "doc_eval_table#c0009"
+      ],
+      "hitTokens": 178,
+      "answerTokens": 298,
+      "ragTokens": 476,
+      "dropRate": 0.7747,
+      "error": null
+    },
+    {
+      "id": "q141",
+      "type": "table",
+      "question": "查表：当城市是「广州」时，住宿标准和报销上限分别是什么？",
+      "expectedDocIds": [
+        "doc_eval_table"
+      ],
+      "baselineChars": 532,
+      "baselineCjk": 376,
+      "baselineOther": 156,
+      "baselineTokens": 415,
+      "hitChunkIds": [
+        "doc_eval_table#c0003",
+        "doc_eval_table#c0002",
+        "doc_eval_policy#c0002"
+      ],
+      "hitTokens": 167,
+      "answerTokens": 285,
+      "ragTokens": 452,
+      "dropRate": -0.0892,
+      "error": null
+    },
+    {
+      "id": "q186",
+      "type": "cross_doc",
+      "question": "关于变更窗口，IT 运维管理规范与安全生产管理规定分别有哪些要求？",
+      "expectedDocIds": [
+        "doc_eval_cross_a",
+        "doc_eval_cross_b"
+      ],
+      "baselineChars": 1305,
+      "baselineCjk": 1163,
+      "baselineOther": 142,
+      "baselineTokens": 1199,
+      "hitChunkIds": [
+        "doc_eval_cross_b#c0000",
+        "doc_eval_cross_a#c0000",
+        "doc_eval_cross_b#c0001"
+      ],
+      "hitTokens": 282,
+      "answerTokens": 407,
+      "ragTokens": 689,
+      "dropRate": 0.4254,
+      "error": null
+    },
+    {
+      "id": "q012",
+      "type": "normal",
+      "question": "请说明「餐补随差旅报销一次性发放」的执行标准。",
+      "expectedDocIds": [
+        "doc_eval_policy"
+      ],
+      "baselineChars": 2256,
+      "baselineCjk": 2065,
+      "baselineOther": 191,
+      "baselineTokens": 2113,
+      "hitChunkIds": [
+        "doc_eval_policy#c0004",
+        "doc_eval_policy#c0003",
+        "doc_eval_policy#c0016"
+      ],
+      "hitTokens": 323,
+      "answerTokens": 439,
+      "ragTokens": 762,
+      "dropRate": 0.6394,
+      "error": null
+    },
+    {
+      "id": "q142",
+      "type": "table",
+      "question": "「广州」对应的住宿标准与报销上限是多少？",
+      "expectedDocIds": [
+        "doc_eval_table"
+      ],
+      "baselineChars": 532,
+      "baselineCjk": 376,
+      "baselineOther": 156,
+      "baselineTokens": 415,
+      "hitChunkIds": [
+        "doc_eval_table#c0003",
+        "doc_eval_table#c0000",
+        "doc_eval_table#c0001"
+      ],
+      "hitTokens": 105,
+      "answerTokens": 216,
+      "ragTokens": 321,
+      "dropRate": 0.2265,
+      "error": null
+    },
+    {
+      "id": "q187",
+      "type": "cross_doc",
+      "question": "变更窗口在运维侧和安全生产侧的要求有什么不同？",
+      "expectedDocIds": [
+        "doc_eval_cross_a",
+        "doc_eval_cross_b"
+      ],
+      "baselineChars": 1305,
+      "baselineCjk": 1163,
+      "baselineOther": 142,
+      "baselineTokens": 1199,
+      "hitChunkIds": [
+        "doc_eval_cross_a#c0002",
+        "doc_eval_cross_b#c0002",
+        "doc_eval_cross_b#c0001"
+      ],
+      "hitTokens": 232,
+      "answerTokens": 350,
+      "ragTokens": 582,
+      "dropRate": 0.5146,
+      "error": null
+    },
+    {
+      "id": "q013",
+      "type": "normal",
+      "question": "制度中「员工须在出差结束后十五个工作日内提交报销申请」是怎么规定的？",
+      "expectedDocIds": [
+        "doc_eval_policy"
+      ],
+      "baselineChars": 2256,
+      "baselineCjk": 2065,
+      "baselineOther": 191,
+      "baselineTokens": 2113,
+      "hitChunkIds": [
+        "doc_eval_policy#c0005",
+        "doc_eval_table#c0008",
+        "doc_eval_policy#c0006"
+      ],
+      "hitTokens": 290,
+      "answerTokens": 416,
+      "ragTokens": 706,
+      "dropRate": 0.6659,
+      "error": null
+    },
+    {
+      "id": "q143",
+      "type": "table",
+      "question": "在制度表格中，城市为「广州」的这一行有哪些内容？",
+      "expectedDocIds": [
+        "doc_eval_table"
+      ],
+      "baselineChars": 532,
+      "baselineCjk": 376,
+      "baselineOther": 156,
+      "baselineTokens": 415,
+      "hitChunkIds": [
+        "doc_eval_policy#c0001",
+        "doc_eval_policy#c0002",
+        "doc_eval_policy#c0014"
+      ],
+      "hitTokens": 336,
+      "answerTokens": 452,
+      "ragTokens": 788,
+      "dropRate": -0.8988,
+      "error": null
+    },
+    {
+      "id": "q188",
+      "type": "cross_doc",
+      "question": "《IT 运维管理规范》和《安全生产管理规定》对变更窗口分别是怎样规定的？",
+      "expectedDocIds": [
+        "doc_eval_cross_a",
+        "doc_eval_cross_b"
+      ],
+      "baselineChars": 1305,
+      "baselineCjk": 1163,
+      "baselineOther": 142,
+      "baselineTokens": 1199,
+      "hitChunkIds": [
+        "doc_eval_cross_b#c0000",
+        "doc_eval_cross_a#c0000",
+        "doc_eval_policy#c0019"
+      ],
+      "hitTokens": 296,
+      "answerTokens": 422,
+      "ragTokens": 718,
+      "dropRate": 0.4012,
+      "error": null
+    },
+    {
+      "id": "q014",
+      "type": "normal",
+      "question": "关于「报销凭证必须包含发票原件」，公司有哪些具体要求？",
+      "expectedDocIds": [
+        "doc_eval_policy"
+      ],
+      "baselineChars": 2256,
+      "baselineCjk": 2065,
+      "baselineOther": 191,
+      "baselineTokens": 2113,
+      "hitChunkIds": [
+        "doc_eval_policy#c0005",
+        "doc_eval_table#c0008",
+        "doc_eval_table#c0009"
+      ],
+      "hitTokens": 209,
+      "answerTokens": 327,
+      "ragTokens": 536,
+      "dropRate": 0.7463,
+      "error": null
+    },
+    {
+      "id": "q144",
+      "type": "table",
+      "question": "如果城市是「广州」，那么住宿标准怎么规定？",
+      "expectedDocIds": [
+        "doc_eval_table"
+      ],
+      "baselineChars": 532,
+      "baselineCjk": 376,
+      "baselineOther": 156,
+      "baselineTokens": 415,
+      "hitChunkIds": [
+        "doc_eval_table#c0003",
+        "doc_eval_table#c0000",
+        "doc_eval_policy#c0002"
+      ],
+      "hitTokens": 198,
+      "answerTokens": 310,
+      "ragTokens": 508,
+      "dropRate": -0.2241,
+      "error": null
+    },
+    {
+      "id": "q189",
+      "type": "cross_doc",
+      "question": "变更窗口需要同时满足运维与安全两方面的哪些要求？",
+      "expectedDocIds": [
+        "doc_eval_cross_a",
+        "doc_eval_cross_b"
+      ],
+      "baselineChars": 1305,
+      "baselineCjk": 1163,
+      "baselineOther": 142,
+      "baselineTokens": 1199,
+      "hitChunkIds": [
+        "doc_eval_cross_a#c0002",
+        "doc_eval_cross_b#c0002",
+        "doc_eval_cross_b#c0000"
+      ],
+      "hitTokens": 241,
+      "answerTokens": 361,
+      "ragTokens": 602,
+      "dropRate": 0.4979,
+      "error": null
+    },
+    {
+      "id": "q015",
+      "type": "normal",
+      "question": "制度中「出差前须在系统中提交出差申请」是怎么规定的？",
+      "expectedDocIds": [
+        "doc_eval_policy"
+      ],
+      "baselineChars": 2256,
+      "baselineCjk": 2065,
+      "baselineOther": 191,
+      "baselineTokens": 2113,
+      "hitChunkIds": [
+        "doc_eval_policy#c0006",
+        "doc_eval_policy#c0008",
+        "doc_eval_policy#c0005"
+      ],
+      "hitTokens": 322,
+      "answerTokens": 440,
+      "ragTokens": 762,
+      "dropRate": 0.6394,
+      "error": null
+    },
+    {
+      "id": "q145",
+      "type": "table",
+      "question": "城市为「广州」的记录里，报销上限填的是什么？",
+      "expectedDocIds": [
+        "doc_eval_table"
+      ],
+      "baselineChars": 532,
+      "baselineCjk": 376,
+      "baselineOther": 156,
+      "baselineTokens": 415,
+      "hitChunkIds": [
+        "doc_eval_table#c0003",
+        "doc_eval_policy#c0002",
+        "doc_eval_policy#c0006"
+      ],
+      "hitTokens": 251,
+      "answerTokens": 365,
+      "ragTokens": 616,
+      "dropRate": -0.4843,
+      "error": null
+    },
+    {
+      "id": "q190",
+      "type": "cross_doc",
+      "question": "同时查阅两份制度：变更窗口的具体要求包括哪些？",
+      "expectedDocIds": [
+        "doc_eval_cross_a",
+        "doc_eval_cross_b"
+      ],
+      "baselineChars": 1305,
+      "baselineCjk": 1163,
+      "baselineOther": 142,
+      "baselineTokens": 1199,
+      "hitChunkIds": [
+        "doc_eval_cross_a#c0002",
+        "doc_eval_cross_b#c0002",
+        "doc_eval_policy#c0011"
+      ],
+      "hitTokens": 262,
+      "answerTokens": 379,
+      "ragTokens": 641,
+      "dropRate": 0.4654,
+      "error": null
+    },
+    {
+      "id": "q016",
+      "type": "normal",
+      "question": "关于「预算在五千元以内的由部门经理审批」，公司有哪些具体要求？",
+      "expectedDocIds": [
+        "doc_eval_policy"
+      ],
+      "baselineChars": 2256,
+      "baselineCjk": 2065,
+      "baselineOther": 191,
+      "baselineTokens": 2113,
+      "hitChunkIds": [
+        "doc_eval_policy#c0006",
+        "doc_eval_table#c0004",
+        "doc_eval_table#c0005"
+      ],
+      "hitTokens": 185,
+      "answerTokens": 307,
+      "ragTokens": 492,
+      "dropRate": 0.7672,
+      "error": null
+    },
+    {
+      "id": "q146",
+      "type": "table",
+      "question": "查表：当职级是「部门经理」时，审批人和预支额度分别是什么？",
+      "expectedDocIds": [
+        "doc_eval_table"
+      ],
+      "baselineChars": 532,
+      "baselineCjk": 376,
+      "baselineOther": 156,
+      "baselineTokens": 415,
+      "hitChunkIds": [
+        "doc_eval_table#c0005",
+        "doc_eval_table#c0007",
+        "doc_eval_table#c0004"
+      ],
+      "hitTokens": 96,
+      "answerTokens": 215,
+      "ragTokens": 311,
+      "dropRate": 0.2506,
+      "error": null
+    },
+    {
+      "id": "q191",
+      "type": "cross_doc",
+      "question": "关于巡检，IT 运维管理规范与安全生产管理规定分别有哪些要求？",
+      "expectedDocIds": [
+        "doc_eval_cross_a",
+        "doc_eval_cross_b"
+      ],
+      "baselineChars": 1305,
+      "baselineCjk": 1163,
+      "baselineOther": 142,
+      "baselineTokens": 1199,
+      "hitChunkIds": [
+        "doc_eval_cross_a#c0000",
+        "doc_eval_cross_b#c0000",
+        "doc_eval_cross_b#c0001"
+      ],
+      "hitTokens": 282,
+      "answerTokens": 405,
+      "ragTokens": 687,
+      "dropRate": 0.427,
+      "error": null
+    },
+    {
+      "id": "q017",
+      "type": "normal",
+      "question": "请说明「未经审批擅自出差的，差旅费用不予报销」的执行标准。",
+      "expectedDocIds": [
+        "doc_eval_policy"
+      ],
+      "baselineChars": 2256,
+      "baselineCjk": 2065,
+      "baselineOther": 191,
+      "baselineTokens": 2113,
+      "hitChunkIds": [
+        "doc_eval_policy#c0006",
+        "doc_eval_policy#c0008",
+        "doc_eval_policy#c0003"
+      ],
+      "hitTokens": 330,
+      "answerTokens": 451,
+      "ragTokens": 781,
+      "dropRate": 0.6304,
+      "error": null
+    },
+    {
+      "id": "q147",
+      "type": "table",
+      "question": "「部门经理」对应的审批人与预支额度是多少？",
+      "expectedDocIds": [
+        "doc_eval_table"
+      ],
+      "baselineChars": 532,
+      "baselineCjk": 376,
+      "baselineOther": 156,
+      "baselineTokens": 415,
+      "hitChunkIds": [
+        "doc_eval_table#c0005",
+        "doc_eval_table#c0004",
+        "doc_eval_table#c0007"
+      ],
+      "hitTokens": 96,
+      "answerTokens": 208,
+      "ragTokens": 304,
+      "dropRate": 0.2675,
+      "error": null
+    }
+  ]
+}

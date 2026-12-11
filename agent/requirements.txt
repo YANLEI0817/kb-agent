@@ -1,0 +1,46 @@
+# ===== 基线：零外部服务依赖，开箱即跑（6 个包） =====
+# DESIGN §6.2 标注版本为 fastapi==0.115.6 / uvicorn==0.34.0 / pydantic==2.9.2 /
+# httpx==0.27.2 / PyYAML==6.0.2；实测环境为 Python 3.13.14，部分旧版无 cp313 wheel，
+# 故这里使用下限版本约束，语义与 DESIGN 一致且 3.13 可安装。
+fastapi>=0.115.6
+uvicorn[standard]>=0.34.0
+pydantic>=2.9.2
+httpx>=0.27.2
+PyYAML>=6.0.2
+# I2 multipart 文件入库（/internal/ingest 的 request.form()）强依赖该包；
+# FastAPI 不会自动安装，缺失时 multipart 请求会在运行时抛 AssertionError → 500。
+python-multipart>=0.0.20
+
+# ===== 增量：解析层（P0，DESIGN_INCREMENT §6.1）=====
+# pdfplumber 为 PDF 主引擎（文本 + extract_tables + to_image 渲染）；
+# 缺失时 PdfEngineResolver 自动回退 pypdf；两者皆缺 → 400 UNSUPPORTED_FORMAT。
+pdfplumber>=0.11.4
+# pypdf 为 PDF 回退引擎（保持 v1 的"缺库降级"承诺）。
+pypdf>=5.1.0
+
+# ===== 增量：资源监控（P0，可选语义）=====
+# 内存监控；缺失时 /internal/health details.memory.monitor="unavailable"，不阻断（E11）。
+psutil>=5.9.0
+
+# ===== 增量：仅评测语料生成（不进入服务运行时依赖）=====
+# eval/make_dataset.py 用它生成含表格 PDF / 120 页 PDF / 扫描型 PDF。
+reportlab>=4.2.0
+
+# ===== 可选：OCR（P1，另需系统 tesseract 二进制）=====
+# 三重探测：pytesseract 可导入 + 系统 tesseract 可执行 + OCR_ENABLED 判定。
+# 本机无 tesseract 二进制 ⇒ 装了也只能走"降级 + 标注"路径（PRD O1 / ENV6）。
+pytesseract>=0.3.13
+
+# ===== 可选：真实适配器（RAG_MODE=real 时安装，缺失时基线自动降级）=====
+# 下列包均未安装时，memory 模式仍可 import / 启动 / 完成端到端问答。
+langgraph>=0.2.60          # LangGraphAgent
+openai>=1.54.4             # OpenAI-compatible LLM / Embedding
+pymilvus>=2.5.5            # Milvus 向量库
+SQLAlchemy>=2.0.36         # MySQL 元数据 / 工单（可选 ORM 路径）
+pymysql>=1.1.1             # MySQL 驱动
+python-docx>=1.1.2         # DOCX 解析
+sentence-transformers>=3.3.1  # Cross-Encoder 重排（可选升级）
+
+# 基线安装命令：python -m pip install fastapi uvicorn pydantic httpx PyYAML python-multipart
+# 增量 P0 安装：python -m pip install "pdfplumber>=0.11.4" "pypdf>=5.1.0" "psutil>=5.9.0" "reportlab>=4.2.0"
+# real 模式：先装基线，再按需安装可选包并补齐 .env 中的凭据。

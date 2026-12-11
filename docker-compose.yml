@@ -1,0 +1,231 @@
+# 企业知识库智能问答 Agent 平台 — 单机编排
+# 默认仅启动 kb-gateway + kb-agent 两个服务（零外部依赖，memory 模式开箱即跑）。
+# real 组件（Redis / Milvus / MySQL）置于 real profile：
+#   docker compose --profile real up -d
+name: enterprise_kb_agent
+
+services:
+  kb-agent:
+    image: python:3.13-slim
+    working_dir: /app
+    entrypoint: []
+    # 增量（D2-03）：容器异常退出后由编排层自动拉起，避免"进程消失"
+    restart: unless-stopped
+    command:
+      - sh
+      - -c
+      - >-
+        python -m pip install --no-cache-dir fastapi uvicorn pydantic httpx PyYAML python-multipart
+        "pdfplumber>=0.11.4" "pypdf>=5.1.0" "psutil>=5.9.0" &&
+        exec python -m uvicorn app.main:app --host 0.0.0.0 --port 8001
+    environment:
+      RAG_MODE: ${RAG_MODE:-memory}
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token}
+      CHUNK_SIZE: ${CHUNK_SIZE:-512}
+      CHUNK_OVERLAP: ${CHUNK_OVERLAP:-64}
+      AGENT_MAX_RETRIES: ${AGENT_MAX_RETRIES:-1}
+      LLM_PROVIDER: ${LLM_PROVIDER:-auto}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-auto}
+      VECTORSTORE_PROVIDER: ${VECTORSTORE_PROVIDER:-auto}
+      RERANKER_PROVIDER: ${RERANKER_PROVIDER:-auto}
+      DOCSTORE_PROVIDER: ${DOCSTORE_PROVIDER:-auto}
+      TICKETSTORE_PROVIDER: ${TICKETSTORE_PROVIDER:-auto}
+      AGENTGRAPH_PROVIDER: ${AGENTGRAPH_PROVIDER:-auto}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
+      MILVUS_URI: ${MILVUS_URI:-http://milvus:19530}
+      MILVUS_COLLECTION: ${MILVUS_COLLECTION:-enterprise_kb}
+      MYSQL_HOST: ${MYSQL_HOST:-mysql}
+      MYSQL_PORT: ${MYSQL_PORT:-3306}
+      MYSQL_USER: ${MYSQL_USER:-kb}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-kb_pwd}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-enterprise_kb}
+      MCP_HTTP_ALLOWLIST: ${MCP_HTTP_ALLOWLIST:-127.0.0.1,localhost,echo-http}
+      SQL_TABLE_ALLOWLIST: ${SQL_TABLE_ALLOWLIST:-kb_demo.employees,employees}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      X_MODE: ${RAG_MODE:-memory}
+      # ===== 增量：D1 解析层 =====
+      BATCH_PAGES: ${BATCH_PAGES:-50}
+      PDF_PARSER: ${PDF_PARSER:-auto}
+      PDF_TABLE_EXTRACT: ${PDF_TABLE_EXTRACT:-true}
+      OCR_ENABLED: ${OCR_ENABLED:-auto}
+      OCR_LANG: ${OCR_LANG:-chi_sim+eng}
+      # ===== 增量：D2 资源健壮性 =====
+      MAX_CONCURRENT_EMBED: ${MAX_CONCURRENT_EMBED:-2}
+      EMBED_QUEUE_TIMEOUT_S: ${EMBED_QUEUE_TIMEOUT_S:-30}
+      MEMORY_LIMIT_MB: ${MEMORY_LIMIT_MB:-1024}
+      MEMORY_CHECK_ENABLED: ${MEMORY_CHECK_ENABLED:-true}
+      WATCHDOG_ENABLED: ${WATCHDOG_ENABLED:-false}
+      WATCHDOG_INTERVAL_S: ${WATCHDOG_INTERVAL_S:-10}
+      # ===== 增量：D3 Agent 决策质量 =====
+      INTENT_CONFIDENCE_THRESHOLD: ${INTENT_CONFIDENCE_THRESHOLD:-0.55}
+      AGENT_FAULT_INJECTION_ENABLED: ${AGENT_FAULT_INJECTION_ENABLED:-true}
+    volumes:
+      - ./agent:/app
+    ports:
+      - "8001:8001"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import os,urllib.request;
+          r=urllib.request.Request('http://127.0.0.1:8001/internal/health',
+          headers={'X-Internal-Token':os.getenv('INTERNAL_TOKEN','dev-internal-token')});
+          print(urllib.request.urlopen(r,timeout=3).status)
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - kb-net
+
+  kb-gateway:
+    image: eclipse-temurin:17-jre
+    working_dir: /app
+    # 增量（D2-03）：网关异常退出后自动拉起
+    restart: unless-stopped
+    environment:
+      RAG_MODE: ${RAG_MODE:-memory}
+      AUTH_SECRET: ${AUTH_SECRET:-dev-auth-secret-change-me}
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token}
+      GATEWAY_CACHE_MODE: ${GATEWAY_CACHE_MODE:-}
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_DB: ${REDIS_DB:-0}
+      AGENT_BASE_URL: ${AGENT_BASE_URL:-http://kb-agent:8001}
+      AGENT_CONNECT_TIMEOUT_MS: ${AGENT_CONNECT_TIMEOUT_MS:-500}
+      AGENT_RESPONSE_TIMEOUT_MS: ${AGENT_RESPONSE_TIMEOUT_MS:-3000}
+      RATE_LIMIT_CAPACITY: ${RATE_LIMIT_CAPACITY:-60}
+      RATE_LIMIT_REFILL: ${RATE_LIMIT_REFILL:-1}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - ./gateway:/app
+    ports:
+      - "8080:8080"
+    # 交付形态：本仓库提供 Java 源码（gateway/），镜像仅提供 JRE，未内置 Dockerfile。
+    # 先在宿主机构建 jar（本机无 Maven 时用 Docker 构建）：
+    #   cd gateway
+    #   docker run --rm -v "$PWD":/app -v kb_m2:/root/.m2 -w /app maven:3.9-eclipse-temurin-21 \
+    #       mvn -q -DskipTests package
+    # 产物 gateway/target/kb-gateway.jar 通过下方 ./gateway:/app 挂载进入容器后自动执行。
+    # 未构建 jar 时容器保持存活（tail -f /dev/null），避免 compose 默认启动即失败。
+    command:
+      - sh
+      - -c
+      - >-
+        JAR=$$(ls /app/target/*.jar 2>/dev/null | grep -v '\.original$$' | head -n 1);
+        if [ -n "$$JAR" ]; then exec java -jar "$$JAR"; fi;
+        echo '[kb-gateway] jar not found (Wave 2 未构建); container stays alive.';
+        tail -f /dev/null
+    # 增量（D2-03）：网关健康检查探 /health（网关白名单端点，无需 Token）。
+    # 镜像选择说明：eclipse-temurin:17-jre 基于 Ubuntu，默认**不带** curl 与 wget，
+    # 因此这里用 bash 内建 /dev/tcp 发一条原始 HTTP/1.0 请求并检查状态行是否为 200，
+    # 不依赖任何额外二进制（bash 由该镜像自带）。
+    # 备选（若换成自带 wget 的镜像，如 alpine）：
+    #   test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/health || exit 1"]
+    # 备选（若镜像自带 curl）：
+    #   test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health || exit 1"]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          printf "GET /health HTTP/1.0\r\n\r\n" >&3 &&
+          head -n1 <&3 | grep -q 200'
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    depends_on:
+      kb-agent:
+        condition: service_started
+    networks:
+      - kb-net
+
+  # ===== 以下仅在 --profile real 时启动 =====
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "no"]
+    profiles: ["real"]
+    networks:
+      - kb-net
+
+  milvus:
+    image: milvusdb/milvus:v2.5.5
+    command: ["milvus", "run", "standalone"]
+    profiles: ["real"]
+    environment:
+      ETCD_ENDPOINTS: etcd:2379
+      MINIO_ADDRESS: minio:9000
+    volumes:
+      - milvus-data:/var/lib/milvus
+    depends_on:
+      - etcd
+      - minio
+    networks:
+      - kb-net
+
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.16
+    profiles: ["real"]
+    environment:
+      ETCD_AUTO_COMPACTION_MODE: revision
+      ETCD_AUTO_COMPACTION_RETENTION: "1000"
+      ETCD_QUOTA_BACKEND_BYTES: "4294967296"
+      ETCD_SNAPSHOT_COUNT: "50000"
+    command:
+      - etcd
+      - -advertise-client-urls=http://etcd:2379
+      - -listen-client-urls=http://0.0.0.0:2379
+      - --data-dir=/etcd-data
+    volumes:
+      - etcd-data:/etcd-data
+    networks:
+      - kb-net
+
+  minio:
+    image: minio/minio:RELEASE.2024-12-18T13-15-44Z
+    profiles: ["real"]
+    environment:
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+    command: minio server /minio_data
+    volumes:
+      - minio-data:/minio_data
+    networks:
+      - kb-net
+
+  mysql:
+    image: mysql:8.0
+    profiles: ["real"]
+    command:
+      - --default-authentication-plugin=mysql_native_password
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_pwd}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-enterprise_kb}
+      MYSQL_USER: ${MYSQL_USER:-kb}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-kb_pwd}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 10s
+      retries: 10
+    networks:
+      - kb-net
+
+networks:
+  kb-net:
+    driver: bridge
+
+volumes:
+  milvus-data:
+  etcd-data:
+  minio-data:
+  mysql-data:

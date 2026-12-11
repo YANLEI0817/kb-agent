@@ -1,0 +1,196 @@
+classDiagram
+    %% 增量类图（v1.1）——仅列增量/改动类，v1 类不改结构
+    class Locator {
+        +int page
+        +int offset
+        +int paragraph
+        +int start
+        +int end
+        +Optional~int~ table
+        +Optional~int~ row
+        +Optional~int~ col
+        +bool ocr
+        +to_dict() Dict
+        +from_dict(data) Locator
+    }
+    class ParserInfo {
+        +str format
+        +str engine
+        +bool ocr
+        +int pages_processed
+        +int batches
+        +int failed_batches
+        +int table_count
+        +bool table_aligned
+        +int skipped_pages
+        +bool partial
+        +int page_count
+        +int batch_size
+        +List failures
+        +to_dict() Dict
+    }
+    class ParsedBlock {
+        +str text
+        +int page
+        +int offset
+        +int paragraph
+        +Optional~int~ table
+        +Optional~int~ row
+        +Optional~int~ col
+        +bool ocr
+    }
+    class ParseOutcome {
+        +List documents
+        +ParserInfo info
+    }
+    class Parser {
+        -Settings settings
+        -PdfEngineResolver resolver
+        -BatchPlanner planner
+        -OcrAdapter ocr
+        +parse(data, filename, docId, meta) List~Document~
+        +parse_document(data, filename, docId, meta) ParseOutcome
+        +parse_text(text, docId, meta) List~Document~
+        +describe() Dict
+        -_parse_pdf(data, docId, info) List~ParsedBlock~
+    }
+    class PdfEngine {
+        <<interface>>
+        +name() str
+        +page_count(data) int
+        +page_texts(data, ranges) List
+        +page_tables(data, ranges) List
+    }
+    class PdfEngineResolver {
+        +resolve(settings) List~PdfEngine~
+        +availability() Dict
+    }
+    class PdfPlumberEngine {
+        +name() str
+        +page_count(data) int
+        +page_texts(data, ranges) List
+        +page_tables(data, ranges) List
+    }
+    class PypdfEngine {
+        +name() str
+        +page_count(data) int
+        +page_texts(data, ranges) List
+        +page_tables(data, ranges) List
+    }
+    class BatchPlanner {
+        +plan(page_count, batch_pages) List~Tuple~
+    }
+    class OcrAdapter {
+        -bool available
+        +probe(settings) bool
+        +enabled() bool
+        +recognize(image_bytes, lang) str
+        +status() Dict
+    }
+    class Chunker {
+        +chunk(doc, size, overlap, index_offset) List~Chunk~
+        +chunk_many(docs, size, overlap) List~Chunk~
+    }
+    class ConcurrencyGate {
+        -Semaphore sem
+        -int limit
+        -float timeout_s
+        -int peak
+        -int current
+        +acquire() AsyncContextManager
+        +snapshot() Dict
+    }
+    class MemoryMonitor {
+        -object psutil
+        +snapshot() MemorySnapshot
+        +guard_heavy() void
+        +status() str
+    }
+    class WatchdogSupervisor {
+        +run() void
+        -_spawn() Popen
+        -_probe() bool
+    }
+    class IntentScore {
+        +str intent
+        +float confidence
+        +str routing_decision
+        +List matched
+    }
+    class IntentScorer {
+        +score(question) IntentScore
+        -_weights(question) Dict
+    }
+    class RuleGraphAgent {
+        -IntentScorer scorer
+        -float threshold
+        +route(question) str
+        +route_with_confidence(question) IntentScore
+        +invoke(state) AgentResult
+        -_attempt(tool_call, rounds) ToolResult
+        -_reroute(state) AgentResult
+        -_fallback(state, reason) AgentResult
+    }
+    class AgentResult {
+        +str route
+        +bool degraded
+        +int retry_count
+        +float intent_confidence
+        +str routing_decision
+        +int reroute_count
+        +int total_attempts
+        +to_dict() Dict
+    }
+    class AgentState {
+        +str question
+        +str route
+        +int retry_count
+        +int reroute_count
+        +int total_attempts
+        +List fault_inject
+        +to_dict() Dict
+        +from_dict(payload) AgentState
+    }
+    class RagPipeline {
+        +retrieve(query, top_k) List~ScoredChunk~
+        +build_citations(chunks) List~Citation~
+        +stream_answer(query, chunks, requestId) AsyncIterator
+    }
+    class EvalRunner {
+        +ingest_corpus() void
+        +evaluate(dataset, top_k) Report
+        +write_report(report) void
+    }
+    class DatasetValidator {
+        +validate(path) int
+    }
+    class TokenComparer {
+        +compare(dataset, size) Report
+    }
+    class EvalCommon {
+        +internal_client() Client
+        +estimate_tokens(text) int
+        +load_dataset(path) List
+        +write_report(dir, name, payload) void
+    }
+
+    Parser --> PdfEngineResolver
+    Parser --> BatchPlanner
+    Parser --> OcrAdapter
+    Parser ..> ParsedBlock
+    Parser ..> ParseOutcome
+    ParseOutcome --> ParserInfo
+    ParsedBlock --> Locator : 映射
+    PdfEngine <|.. PdfPlumberEngine
+    PdfEngine <|.. PypdfEngine
+    PdfEngineResolver --> PdfEngine
+    Parser --> Chunker : after parse
+    Chunker ..> Locator
+    RuleGraphAgent --> IntentScorer
+    IntentScorer ..> IntentScore
+    RuleGraphAgent ..> AgentResult
+    RuleGraphAgent --> AgentState
+    RuleGraphAgent --> RagPipeline : reroute 检索
+    EvalRunner ..> DatasetValidator
+    TokenComparer ..> EvalCommon
+    EvalRunner ..> EvalCommon

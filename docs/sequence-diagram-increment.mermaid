@@ -1,0 +1,165 @@
+%% 增量时序图（v1.1）：6 条关键流程
+
+%% ========== ① 50 页分批解析 + 部分成功（D1-05 / E7 / E8） ==========
+sequenceDiagram
+    autonumber
+    participant API as api.ingest
+    participant P as Parser
+    participant R as PdfEngineResolver
+    participant B as BatchPlanner
+    participant E as PdfPlumberEngine
+    participant O as OcrAdapter
+    participant C as Chunker
+
+    API->>P: parse_document(bytes, "manual.pdf", docId)
+    P->>R: resolve(settings)
+    R-->>P: [pdfplumber, pypdf] + availability
+    P->>E: page_count(bytes)
+    E-->>P: 120
+    P->>B: plan(120, BATCH_PAGES=50)
+    B-->>P: [(1,50),(51,100),(101,120)]
+    loop 每批（3 次）
+        P->>E: page_texts + page_tables(range)
+        alt 批内某页抛异常
+            E-->>P: PageError(page=n)
+            P->>P: failed_batches+=1, failures.append
+        else 正常
+            E-->>P: blocks + tables
+            opt 页文本为空 且 OCR enabled
+                P->>O: recognize(page_image, OCR_LANG)
+                O-->>P: text / 失败计入 skippedPages
+            end
+        end
+    end
+    P-->>API: ParseOutcome(documents, ParserInfo(batches=3, pagesProcessed=120, partial))
+    API->>C: chunk_many(documents, 512, 64)
+    C-->>API: chunks(chunkId 跨段落连续唯一)
+    Note over API: 全部批失败 → 400 INVALID_PARAM<br/>部分失败 → 200 + partial=true
+
+%% ========== ② 并发信号量排队（D2-01 / E9） ==========
+sequenceDiagram
+    autonumber
+    participant A as 请求A
+    participant Bq as 请求B
+    participant Cq as 请求C
+    participant API as api.ingest(async)
+    participant G as ConcurrencyGate(limit=2)
+    participant T as to_thread(embed)
+    participant H as /internal/health
+
+    A->>API: POST /internal/ingest
+    Bq->>API: POST /internal/ingest
+    Cq->>API: POST /internal/ingest
+    API->>G: await acquire() x3
+    G-->>API: A 获得 current=1 peak=1
+    G-->>API: B 获得 current=2 peak=2
+    Note over G: C 排队等待
+    API->>T: embed(A) / embed(B)
+    T-->>API: A 完成 release current=1
+    G-->>API: C 获得 current=2
+    T-->>API: C 完成 release current=0
+    alt 等待超过 EMBED_QUEUE_TIMEOUT_S
+        G-->>API: TimeoutError queueTimeouts+=1
+        API-->>Cq: 503 DEP_UNAVAILABLE(queueWaitMs, retryAfterMs)
+    else 未超时
+        API-->>Bq: 200 + chunkCount + parserInfo
+    end
+    H->>G: snapshot()
+    G-->>H: {maxConcurrent:2, current:0, peak:2, queueTimeouts:0}
+
+%% ========== ③ 内存超阈值分级拒绝（D2-02 / E10 / E11） ==========
+sequenceDiagram
+    autonumber
+    participant U as 管理员
+    participant API as api.ingest
+    participant M as MemoryMonitor
+    participant PS as psutil(可选)
+    participant H as /internal/health
+    participant CH as api.chat_stream
+
+    API->>M: guard_heavy()
+    M->>PS: 读取进程内存
+    alt psutil 缺失
+        PS-->>M: ImportError
+        M->>M: monitor=unavailable status=UP 不误报
+        M-->>API: 放行
+    else used > MEMORY_LIMIT_MB
+        M-->>API: raise 503 DEP_UNAVAILABLE(memoryMb, limitMb)
+        API-->>U: 拒绝重量级入口，进程存活
+    else 正常
+        M-->>API: 放行
+    end
+    H->>M: snapshot()
+    M-->>H: {mB, limitMb, status:DOWN/UP/DISABLED, monitor}
+    Note over H: 内存 DOWN 时 health 仍 200（决策 D）
+    CH->>CH: 检索/生成照常（轻量入口不受限）
+
+%% ========== ④ Agent 失败 → 重试1 → reroute → 兜底（D3-02） ==========
+sequenceDiagram
+    autonumber
+    participant API as /internal/agent/invoke
+    participant G as RuleGraphAgent
+    participant S as IntentScorer
+    participant X as ToolExecutor
+    participant T2 as knowledge_retrieve
+
+    API->>S: score(question)
+    S-->>API: IntentScore(ticket_create, 0.87, tool)
+    API->>G: invoke(state{fault_inject})
+    G->>X: call(ticket_create) 注入失败
+    X-->>G: ok=false
+    G->>G: retryCount=1
+    G->>X: 重试仍失败
+    X-->>G: ok=false
+    Note over G: route!=retrieve ⇒ rerouteCount=1
+    G->>X: call(knowledge_retrieve)
+    X->>T2: pipeline.retrieve
+    T2-->>X: hits
+    X-->>G: ok=true
+    G-->>API: route=retrieve degraded=false citationIds非空 retryCount=1 rerouteCount=1 totalAttempts=3
+    rect rgb(255,240,240)
+    Note over G,X: 组2：双注入
+    G->>X: knowledge_retrieve 重试仍失败
+    X-->>G: ok=false
+    G->>G: totalAttempts=4 硬上限
+    G-->>API: degraded=true errorCode=DEP_UNAVAILABLE retryCount=1 rerouteCount=1 totalAttempts=4
+    end
+
+%% ========== ⑤ 低置信度回落检索（D3-01） ==========
+sequenceDiagram
+    autonumber
+    participant API as /internal/agent/invoke
+    participant S as IntentScorer
+    participant G as RuleGraphAgent
+    participant X as ToolExecutor
+
+    API->>S: score("帮我看看这个")
+    S->>S: 三类关键词均未命中 raw=0
+    S-->>API: intent=retrieve confidence=0.2000 decision=fallback_to_retrieve
+    API->>G: invoke(state)
+    G->>G: 0.20 < 0.55 阈值
+    G->>G: route=retrieve routingDecision=fallback_to_retrieve
+    G->>X: call(knowledge_retrieve)
+    X-->>G: ToolResult
+    G-->>API: AgentResult(route=retrieve, intentConfidence=0.2000)
+    Note over S,G: 强信号 0.93>=0.55 走原意图；阈值=0.99 时 0.98<0.99 全部回落
+
+%% ========== ⑥ 重启后空引用诚实标记（D2-04 / E12） ==========
+sequenceDiagram
+    autonumber
+    participant GW as Java 网关（旧 jar）
+    participant PY as /internal/chat/stream
+    participant R as RagPipeline
+    participant V as MemoryVectorStore（重启后空）
+
+    GW->>PY: POST /internal/chat/stream
+    PY->>R: retrieve(question, topK)
+    R->>V: search(vector, topK*4)
+    V-->>R: []
+    R-->>PY: []
+    PY->>PY: no_hits=true degraded=true
+    PY->>R: stream_answer(question, [])
+    R-->>PY: token*
+    PY-->>GW: token* → result{degraded:true, noHits:true, citationIds:[]}
+    GW-->>GW: done.degraded=true（直读 Python 字段）
+    Note over PY: health.vectorCount 取真实 size()，不虚报

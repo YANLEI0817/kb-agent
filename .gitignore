@@ -1,0 +1,39 @@
+# ---- Java / Maven ----
+target/
+*.class
+*.jar.original
+!gateway/target/.gitkeep
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ---- 运行时产物 ----
+agent/data/*.sqlite3
+agent/data/*.sqlite3-journal
+tests/logs/
+logs/
+*.log
+
+# ---- 本地配置与临时文件 ----
+.env
+.env.local
+_payload.json
+*.tmp
+
+# ---- 工具与 IDE ----
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# ---- 本机 AI 协作元数据（不属于项目内容）----
+.workbuddy/
+.ai-memory/

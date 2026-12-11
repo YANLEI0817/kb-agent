@@ -1,0 +1,200 @@
+classDiagram
+    %% ===== Java Gateway =====
+    class ApiController {
+        +streamChat(req, sessionId, requestId) Flux~ServerSentEvent~
+        +ingestDoc(req) Mono~IngestResponse~
+        +retrieve(req) Mono~RetrieveResponse~
+        +getChunk(docId, chunkId) Mono~ChunkResponse~
+        +invokeAgent(req) Mono~AgentResponse~
+        +issueToken(req) Mono~TokenResponse~
+        +health() HealthView
+    }
+    class ChatService {
+        -QaCache cache
+        -AgentClient client
+        -LocalFallbackService fallback
+        +chat(req, sessionId, requestId) Flux~ServerSentEvent~
+        -fromCache(CachedAnswer) Flux~ServerSentEvent~
+        -onDownstreamError(Throwable) Flux~ServerSentEvent~
+    }
+    class DocumentService {
+        -AgentClient client
+        +ingest(req, requestId) Mono~IngestResponse~
+        +retrieve(req, requestId) Mono~RetrieveResponse~
+        +chunk(docId, chunkId, requestId) Mono~ChunkResponse~
+        +invoke(req, requestId) Mono~AgentResponse~
+    }
+    class AgentClient {
+        <<interface>>
+        +streamChat(req, requestId) Flux~ChatEvent~
+        +ingest(req, requestId) Mono~IngestResponse~
+        +retrieve(req, requestId) Mono~RetrieveResponse~
+        +chunk(docId, chunkId, requestId) Mono~ChunkResponse~
+        +invoke(req, requestId) Mono~AgentResponse~
+    }
+    class AgentClientImpl {
+        -WebClient webClient
+        -String internalToken
+        +streamChat(req, requestId) Flux~ChatEvent~
+    }
+    class QaCache {
+        <<interface>>
+        +get(key) CachedAnswer
+        +put(key, value) void
+    }
+    class CacheKeyUtil {
+        +normalize(String) String
+        +key(String, int) String
+    }
+    class MemoryQaCache
+    class RedisQaCache
+    class LocalFallbackService {
+        +fallbackEvents(question, code, requestId) Flux~ChatEvent~
+        +isReachable() boolean
+    }
+    class AuthService {
+        +issue(appId, secret) TokenResponse
+        +verify(token) Claims
+    }
+    class AuthFilter {
+        +filter(exchange, chain) Mono~Void~
+    }
+    class RateLimitService {
+        +tryAcquire(appId) boolean
+    }
+    class RateLimitFilter {
+        +filter(exchange, chain) Mono~Void~
+    }
+    class ApiTypes {
+        <<enumeration>>
+        ErrorCode
+        +INVALID_PARAM
+        +UNAUTHORIZED
+        +FORBIDDEN
+        +NOT_FOUND
+        +RATE_LIMITED
+        +INTERNAL
+        +DEP_UNAVAILABLE
+        +UNSUPPORTED_FORMAT
+        +TIMEOUT
+    }
+
+    %% ===== Python Agent =====
+    class Settings {
+        +String ragMode
+        +String embeddingProvider
+        +String vectorStoreProvider
+        +String rerankerProvider
+        +String llmProvider
+        +String docStoreProvider
+        +int chunkSize
+        +int chunkOverlap
+        +int agentMaxRetries
+    }
+    class Ports {
+        <<interface>>
+        Embedding
+        VectorStore
+        Reranker
+        LLM
+        DocStore
+        TicketStore
+        AgentGraph
+    }
+    class Factory {
+        +buildEmbedding(Settings) Embedding
+        +buildVectorStore(Settings) VectorStore
+        +buildReranker(Settings) Reranker
+        +buildLLM(Settings) LLM
+        +buildDocStore(Settings) DocStore
+        +buildTicketStore(Settings) TicketStore
+        +buildAgentGraph(Settings) AgentGraph
+    }
+    class Chunk {
+        +String chunkId
+        +String docId
+        +String text
+        +Locator locator
+        +String contentHash
+    }
+    class Parser {
+        +parse(bytes, filename) List~Document~
+    }
+    class Chunker {
+        +chunk(Document, int, int) List~Chunk~
+    }
+    class RagPipeline {
+        -VectorStore vectorStore
+        -Embedding embedding
+        -Reranker reranker
+        -LLM llm
+        +retrieve(query, topK) List~Chunk~
+        +streamAnswer(query, chunks) AsyncIterator~Token~
+    }
+    class AgentGraph {
+        <<interface>>
+        +invoke(state) AgentResult
+    }
+    class RuleGraphAgent {
+        +invoke(state) AgentResult
+        -retryOnce(ToolCall) ToolResult
+        -fallback(state) AgentResult
+    }
+    class LangGraphAgent {
+        +invoke(state) AgentResult
+    }
+    class ToolRegistry {
+        -Dict~String,ToolSpec~ specs
+        +load(dir) void
+        +reload() void
+        +listSchemas() List~Dict~
+        +get(name) ToolSpec
+    }
+    class ToolExecutor {
+        -ToolRegistry registry
+        +call(name, args, context) ToolResult
+        -dispatchInternal(ToolSpec, args) ToolResult
+        -dispatchHttp(ToolSpec, args) ToolResult
+        -dispatchSql(ToolSpec, args) ToolResult
+    }
+    class InternalApi {
+        +chat_stream(req) StreamingResponse
+        +ingest(req) IngestResponse
+        +retrieve(req) RetrieveResponse
+        +get_chunk(docId, chunkId) ChunkResponse
+        +agent_invoke(req) AgentResponse
+        +tools_call(req) ToolResult
+        +health() HealthView
+    }
+
+    %% ===== 关系 =====
+    ApiController --> ChatService
+    ApiController --> DocumentService
+    ApiController --> AuthService
+    ChatService --> QaCache
+    ChatService --> AgentClient
+    ChatService --> LocalFallbackService
+    QaCache <|.. MemoryQaCache
+    QaCache <|.. RedisQaCache
+    QaCache ..> CacheKeyUtil
+    AgentClient <|.. AgentClientImpl
+    DocumentService --> AgentClient
+    AuthFilter --> AuthService
+    RateLimitFilter --> RateLimitService
+    AgentClientImpl ..> InternalApi : HTTPS + X-Internal-Token
+
+    InternalApi --> RagPipeline
+    InternalApi --> Parser
+    InternalApi --> Chunker
+    InternalApi --> AgentGraph
+    InternalApi --> ToolRegistry
+    InternalApi --> ToolExecutor
+    Factory ..> Ports
+    RagPipeline --> Ports
+    AgentGraph <|.. RuleGraphAgent
+    AgentGraph <|.. LangGraphAgent
+    AgentGraph --> ToolExecutor
+    ToolExecutor --> ToolRegistry
+    Chunker ..> Chunk
+    Parser ..> Chunk
+    ToolExecutor ..> RagPipeline : internal:rag.retrieve
