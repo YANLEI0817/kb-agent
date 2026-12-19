@@ -78,7 +78,9 @@ public class AuthFilter implements WebFilter {
         if (!HttpMethod.GET.matches(method)) {
             return false;
         }
-        return "/actuator/health".equals(path)
+        return "/".equals(path)
+                || "/index.html".equals(path)
+                || "/actuator/health".equals(path)
                 || "/health".equals(path)
                 || path.startsWith("/actuator/health/");
     }

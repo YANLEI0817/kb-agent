@@ -195,7 +195,7 @@ GET /api/v1/docs/demo-policy/chunks/demo-policy%23c0001
 "locator":{"page":1,"offset":8,"paragraph":1,"start":0,"end":116},"score":0.9968}}
 ```
 
-> 📷 本项目接口优先，没有内置前端界面，所以效果展示以终端实录为主。`docs/images/` 目录预留了截图位（流式打字、引用高亮、降级健康检查、评测报告），补图后把本节末尾注释块里的 `<img>` 取消注释即可。
+> 📷 项目内置了一个演示控制台（`http://127.0.0.1:8080/`），所以本节除终端实录外也可以直接截图。`docs/images/` 目录预留了截图位（流式打字、引用高亮、降级健康检查、评测报告），补图后把本节末尾注释块里的 `<img>` 取消注释即可。
 >
 > <!-- 取消注释即可显示截图
 > <img src="docs/images/chat-stream.png" width="46%" alt="SSE 流式问答" />
@@ -325,6 +325,16 @@ curl -s -X POST http://127.0.0.1:8080/api/v1/auth/token \
 ```
 
 拿到 `accessToken` 后跳到[使用示例](#使用示例)。
+
+### 浏览器打开演示控制台
+
+两个服务起来后，访问 **http://127.0.0.1:8080/** 即可。网关内置了一个单文件控制台（`gateway/src/main/resources/static/index.html`），无外部依赖、可离线使用，支持：
+
+- 获取 Token、把示例制度文档入库
+- 流式问答：逐 token 打字、引用卡片、点「查看原文」跳回对应片段
+- 纯检索与 Agent 工单路由两个辅助入口，以及缓存命中、降级、首字耗时等元信息
+
+页面默认填的是 `.env.example` 里的演示凭据。memory 模式下回答为模板拼接，控制台主要用于验证协议与检索链路。
 
 ### 配置项
 
@@ -555,16 +565,20 @@ python eval/run_token_compare.py    # → eval/reports/token_compare.{json,md}
 │   └── pull_request_template.md
 ├── gateway/                       # Java 网关（23 个源文件）
 │   ├── pom.xml
-│   └── src/main/java/com/enterprise/kb/gateway/
-│       ├── auth/                  # 鉴权：Filter / Service / Controller
-│       ├── ratelimit/             # 令牌桶限流
-│       ├── cache/                 # QaCache 接口 + 内存/Redis 实现
-│       ├── client/                # Python 客户端（WebClient）
-│       ├── degradation/           # Python 不可用时的本地兜底
-│       ├── service/               # SSE 事件编排
-│       ├── controller/            # 对外接口
-│       ├── common/ dto/ config/   # 统一响应、DTO、配置绑定
-│       └── GatewayApplication.java
+│   └── src/main/
+│       ├── java/com/enterprise/kb/gateway/
+│       │   ├── auth/              # 鉴权：Filter / Service / Controller
+│       │   ├── ratelimit/         # 令牌桶限流
+│       │   ├── cache/             # QaCache 接口 + 内存/Redis 实现
+│       │   ├── client/            # Python 客户端（WebClient）
+│       │   ├── degradation/       # Python 不可用时的本地兜底
+│       │   ├── service/           # SSE 事件编排
+│       │   ├── controller/        # 对外接口
+│       │   ├── common/ dto/ config/  # 统一响应、DTO、配置绑定
+│       │   └── GatewayApplication.java
+│       └── resources/
+│           ├── application.yml
+│           └── static/index.html  # 内置演示控制台（单文件，无外部依赖）
 ├── agent/                         # Python 服务
 │   ├── requirements.txt
 │   └── app/
@@ -624,7 +638,7 @@ python eval/run_token_compare.py    # → eval/reports/token_compare.{json,md}
 
 - [ ] 入库异步化：任务队列 + 进度查询接口
 - [ ] 真实 Embedding 下的指标重测，替换掉哈希向量的基线数字
-- [ ] 前端示例页：流式打字 + 引用高亮跳转
+- [x] 演示控制台：流式打字 + 引用高亮跳原文（`/` 单文件页面）
 - [ ] 多租户隔离：按 `appId` 切分知识库与配额
 - [ ] 配置文件化路由规则，替代当前的关键词表
 

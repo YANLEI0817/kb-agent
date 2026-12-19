@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KB Agent 演示控制台</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --line:#e3e6ec; --text:#1c2330; --muted:#6b7280;
+  --accent:#2563eb; --accent-soft:#eff4ff; --ok:#0f7b3f; --ok-soft:#e9f7ef;
+  --warn:#a15c00; --warn-soft:#fff5e6; --err:#b42318; --err-soft:#fdeceb;
+  --mono:"Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 20px 48px}
+header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+h1{font-size:20px;margin:0;letter-spacing:.2px}
+.sub{color:var(--muted);font-size:12.5px}
+.grid{display:grid;grid-template-columns:360px 1fr;gap:16px;margin-top:18px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card h2{font-size:13px;margin:0 0 10px;color:var(--muted);font-weight:600;letter-spacing:.4px;text-transform:uppercase}
+.step{margin-bottom:18px}
+.step:last-child{margin-bottom:0}
+label{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
+input,textarea,button{font:inherit}
+input,textarea{width:100%;border:1px solid var(--line);border-radius:7px;padding:8px 10px;background:#fff;color:var(--text)}
+textarea{resize:vertical;min-height:84px}
+input:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.row{display:flex;gap:8px}
+.row > *{flex:1}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:7px;padding:8px 12px;color:var(--text);transition:.12s}
+button:hover{border-color:#c8ced8;background:#fafbfc}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover{background:#1d4fd7}
+button:disabled{opacity:.5;cursor:not-allowed}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;border-radius:999px;padding:2px 10px;border:1px solid var(--line);color:var(--muted);background:#fff}
+.pill.ok{color:var(--ok);background:var(--ok-soft);border-color:#bfe3cd}
+.pill.warn{color:var(--warn);background:var(--warn-soft);border-color:#f1d8a8}
+.pill.err{color:var(--err);background:var(--err-soft);border-color:#f3c2bd}
+.muted{color:var(--muted);font-size:12px}
+.msg{margin-top:10px;font-size:12.5px}
+.msg.ok{color:var(--ok)}
+.msg.err{color:var(--err)}
+.qbar{display:flex;gap:8px}
+.qbar input{flex:1}
+.example{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 11px;font-size:12.5px;cursor:pointer;color:#374151}
+.chip:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.answer{white-space:pre-wrap;min-height:120px;background:#fbfcfd;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:12px;line-height:1.8}
+.answer .cursor{display:inline-block;width:7px;height:15px;background:var(--accent);margin-left:2px;vertical-align:-2px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.cites{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.cite{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
+.cite-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cite-id{font-family:var(--mono);font-size:12px;color:var(--accent);background:var(--accent-soft);border-radius:5px;padding:1px 7px}
+.cite-text{font-size:12.5px;color:#374151;margin-top:4px;white-space:pre-wrap}
+.cite button{margin-left:auto;font-size:12px;padding:3px 9px}
+.viewer{margin-top:12px;border:1px dashed #c8ced8;border-radius:8px;padding:10px 12px;background:#fbfcfd;display:none}
+.viewer.show{display:block}
+.viewer .t{font-size:12px;color:var(--muted);margin-bottom:6px}
+.viewer pre{white-space:pre-wrap;margin:0;font-family:inherit;font-size:13px}
+.agent{display:none;margin-top:8px}
+.agent.show{display:block}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--muted);font-size:12.5px}
+.node-key{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--muted)}
+.node-key span{display:inline-flex;align-items:center;gap:5px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+footer{margin-top:18px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>KB Agent 演示控制台</h1>
+    <span class="sub">直连本地网关 127.0.0.1:8080 · 记忆模式（零外部依赖）</span>
+    <span class="pill" id="healthPill">检查服务…</span>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>准备</h2>
+
+      <div class="step">
+        <div class="row">
+          <div><label>appId</label><input id="appId" value="demo-app"></div>
+          <div><label>secret</label><input id="secret" value="demo-secret-change-me"></div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="primary" id="btnToken">1. 获取 Token</button>
+          <button id="btnLogout">清除</button>
+        </div>
+        <div class="row" style="margin-top:8px;align-items:center">
+          <span class="pill" id="tokenPill">未获取 Token</span>
+        </div>
+      </div>
+
+      <div class="step">
+        <label>文档内容（用于入库）</label>
+        <input id="docId" value="demo-policy" style="margin-bottom:6px">
+        <textarea id="docText">员工年假制度
+
+第一条 入职满一年不满十年的员工，每年享受带薪年假五天。
+第二条 入职满十年不满二十年的员工，每年享受带薪年假十天。
+第三条 年假需提前三个工作日申请，由直属主管审批后生效。
+第四条 当年未休完的年假可结转至次年第一季度，逾期作废。
+
+报销制度
+
+差旅费报销需在出差结束后十个工作日内提交，附发票原件与行程单。
+单笔超过五千元的支出需部门总监二次审批。</textarea>
+        <div class="row" style="margin-top:8px">
+          <button class="primary" id="btnIngest">2. 入库示例文档</button>
+        </div>
+        <div class="msg" id="ingestMsg"></div>
+      </div>
+
+      <div class="step">
+        <label>演示入口</label>
+        <div class="row">
+          <button id="btnRetrieve">纯检索</button>
+          <button id="btnAgent">Agent 工单路由</button>
+        </div>
+        <div class="msg muted">检索跳过生成，只看向量召回 + 重排；Agent 会走意图路由并调用工具。</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>流式问答</h2>
+      <div class="qbar">
+        <input id="question" placeholder="输入问题，例如：年假有几天？" value="年假有几天？">
+        <button class="primary" id="btnAsk">发送</button>
+      </div>
+      <div class="example" id="examples">
+        <span class="chip">年假有几天？</span>
+        <span class="chip">报销要附什么材料？</span>
+        <span class="chip">未休完的年假怎么处理？</span>
+      </div>
+
+      <div class="answer" id="answer"><span class="muted">回答会在这里以流式方式出现。</span></div>
+
+      <div class="meta" id="meta"></div>
+
+      <div class="cites" id="cites"></div>
+
+      <div class="viewer" id="viewer">
+        <div class="t" id="viewerTitle">原文</div>
+        <pre id="viewerText"></pre>
+      </div>
+
+      <div class="agent" id="agentBox"></div>
+    </div>
+  </div>
+
+  <footer>
+    演示说明：memory 模式下 LLM 为模板拼接，用于跑通协议与检索链路；接真实模型（RAG_MODE=real）后协议不变。
+    两组凭据为 .env.example 默认值，生产部署请务必替换。
+  </footer>
+</div>
+
+<script>
+(function(){
+  const $ = (id) => document.getElementById(id);
+  let token = localStorage.getItem('kba_token') || '';
+  let lastCitations = [];
+  let streaming = false;
+
+  function setPill(el, cls, text){ el.className = 'pill ' + (cls || ''); el.textContent = text; }
+  function refreshTokenPill(){
+    if (token) setPill($('tokenPill'), 'ok', '已获取 Token（' + token.length + ' 位）');
+    else setPill($('tokenPill'), '', '未获取 Token');
+  }
+  function authHeaders(extra){
+    const h = Object.assign({}, extra || {});
+    if (token) h['Authorization'] = 'Bearer ' + token;
+    return h;
+  }
+  function newSessionId(){
+    const bytes = new Uint8Array(8);
+    (crypto.getRandomValues ? crypto.getRandomValues(bytes) : bytes.fill(Date.now() % 255));
+    return 'sess_' + Array.from(bytes).map(b => b.toString(16).padStart(2,'0')).join('');
+  }
+  async function api(path, options){
+    const resp = await fetch(path, options);
+    let body = null;
+    try { body = await resp.json(); } catch (e) { body = null; }
+    if (!resp.ok || (body && body.code && body.code !== 'OK')) {
+      const msg = body && body.message ? body.message : ('HTTP ' + resp.status);
+      const err = new Error(msg);
+      err.code = body && body.code; err.status = resp.status;
+      throw err;
+    }
+    return body ? body.data : null;
+  }
+
+  // 健康检查
+  (async function(){
+    try {
+      const r = await fetch('/actuator/health');
+      const d = await r.json();
+      const reachable = d && d.components && d.components.kbAgent && d.components.kbAgent.details
+        ? d.components.kbAgent.details.reachable : null;
+      if (reachable === false) setPill($('healthPill'), 'warn', '网关 UP · Python 侧不可达（降级可用）');
+      else if (reachable === true) setPill($('healthPill'), 'ok', '服务正常 · Python 侧可达');
+      else setPill($('healthPill'), 'ok', '网关 UP');
+    } catch (e) {
+      setPill($('healthPill'), 'err', '网关不可达');
+    }
+  })();
+
+  refreshTokenPill();
+
+  $('btnToken').onclick = async function(){
+    try {
+      setPill($('tokenPill'), '', '请求中…');
+      const data = await api('/api/v1/auth/token', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ appId: $('appId').value.trim(), secret: $('secret').value })
+      });
+      token = data.accessToken;
+      localStorage.setItem('kba_token', token);
+      refreshTokenPill();
+    } catch (e) {
+      setPill($('tokenPill'), 'err', '获取失败：' + e.message);
+    }
+  };
+
+  $('btnLogout').onclick = function(){
+    token = ''; localStorage.removeItem('kba_token'); refreshTokenPill();
+  };
+
+  $('btnIngest').onclick = async function(){
+    const msg = $('ingestMsg');
+    msg.className = 'msg muted'; msg.textContent = '入库中…';
+    try {
+      const data = await api('/api/v1/docs/ingest', {
+        method:'POST', headers: authHeaders({'Content-Type':'application/json'}),
+        body: JSON.stringify({ docId: $('docId').value.trim() || 'demo-policy', text: $('docText').value })
+      });
+      msg.className = 'msg ok';
+      msg.textContent = '入库完成：' + data.docId + '，chunk 数 ' + data.chunkCount +
+        (data.duplicate ? '（重复提交，未新增）' : '') +
+        (data.parserInfo ? '，解析引擎 ' + data.parserInfo.engine : '');
+    } catch (e) {
+      msg.className = 'msg err';
+      msg.textContent = '入库失败：' + e.message + (e.status === 401 ? '（先获取 Token）' : '');
+    }
+  };
+
+  function clearAnswer(){
+    $('answer').textContent = '';
+    $('meta').innerHTML = '';
+    $('cites').innerHTML = '';
+    $('viewer').classList.remove('show');
+    lastCitations = [];
+  }
+
+  function renderMeta(done, firstTokenAt, startedAt, endAt){
+    const total = endAt && startedAt ? Math.round(endAt - startedAt) : 0;
+    const first = firstTokenAt && startedAt ? Math.round(firstTokenAt - startedAt) : 0;
+    const items = [
+      ['路由', done.route || '-'],
+      ['缓存', done.cacheHit ? '命中' : '未命中'],
+      ['降级', done.degraded ? '是' : '否'],
+      ['首字', first + ' ms'],
+      ['总耗时', total + ' ms']
+    ];
+    $('meta').innerHTML = items.map(([k,v]) => '<span class="pill">' + k + ' · ' + v + '</span>').join('');
+  }
+
+  function renderCitations(){
+    const box = $('cites');
+    box.innerHTML = '';
+    lastCitations.forEach((c, i) => {
+      const div = document.createElement('div');
+      div.className = 'cite';
+      const loc = c.locator || {};
+      const locText = 'page ' + (loc.page || 1) + ' · 段落 ' + (loc.paragraph ?? 0);
+      div.innerHTML =
+        '<div class="cite-head">' +
+          '<span class="pill">[' + (i + 1) + ']</span>' +
+          '<span class="cite-id"></span>' +
+          '<span class="muted">' + locText + '</span>' +
+          '<button>查看原文</button>' +
+        '</div>' +
+        '<div class="cite-text"></div>';
+      div.querySelector('.cite-id').textContent = c.citationId;
+      div.querySelector('.cite-text').textContent = c.text;
+      div.querySelector('button').onclick = () => showChunk(c.citationId);
+      box.appendChild(div);
+    });
+  }
+
+  async function showChunk(citationId){
+    const viewer = $('viewer');
+    $('viewerTitle').textContent = '原文片段 · ' + citationId;
+    $('viewerText').textContent = '加载中…';
+    viewer.classList.add('show');
+    const hash = citationId.lastIndexOf('#');
+    const docId = hash > 0 ? citationId.slice(0, hash) : citationId;
+    const chunkId = citationId;
+    try {
+      const data = await api('/api/v1/docs/' + encodeURIComponent(docId) + '/chunks/' + encodeURIComponent(chunkId), { headers: authHeaders() });
+      const loc = data.locator || {};
+      $('viewerText').textContent = data.text;
+      $('viewerTitle').textContent = '原文片段 · ' + citationId + ' · page ' + (loc.page || 1) + ' · 段落 ' + (loc.paragraph ?? 0) +
+        ' · 字符 ' + (loc.start ?? 0) + '-' + (loc.end ?? 0);
+    } catch (e) {
+      $('viewerText').textContent = '读取失败：' + e.message;
+    }
+  }
+
+  $('btnAsk').onclick = ask;
+  $('question').addEventListener('keydown', (e) => { if (e.key === 'Enter') ask(); });
+  document.querySelectorAll('#examples .chip').forEach(el => {
+    el.onclick = () => { $('question').value = el.textContent; ask(); };
+  });
+
+  async function ask(){
+    if (streaming) return;
+    const question = $('question').value.trim();
+    if (!question) return;
+    if (!token) { $('answer').innerHTML = '<span class="msg err">请先点击「获取 Token」。</span>'; return; }
+    streaming = true; $('btnAsk').disabled = true;
+    clearAnswer();
+    $('answer').innerHTML = '<span class="muted">连接中…</span>';
+    const startedAt = performance.now();
+    let firstTokenAt = 0;
+    const tokens = [];
+    const pendingCitations = [];
+    let donePayload = null;
+
+    try {
+      const resp = await fetch('/api/v1/chat/stream', {
+        method:'POST',
+        headers: authHeaders({'Content-Type':'application/json'}),
+        body: JSON.stringify({ question: question, sessionId: newSessionId(), topK: 3 })
+      });
+      if (!resp.ok || !resp.body) {
+        let m = 'HTTP ' + resp.status;
+        try { const j = await resp.json(); if (j && j.message) m = j.message; } catch (e) {}
+        throw new Error(m);
+      }
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+      $('answer').textContent = '';
+      while (true) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        buffer += decoder.decode(chunk.value, { stream: true });
+        let idx;
+        while ((idx = buffer.indexOf('\n\n')) >= 0) {
+          const raw = buffer.slice(0, idx);
+          buffer = buffer.slice(idx + 2);
+          handleEvent(raw);
+        }
+      }
+      if (buffer.trim()) handleEvent(buffer);
+    } catch (e) {
+      $('answer').textContent = '请求失败：' + e.message;
+      const p = document.createElement('div');
+      p.className = 'msg err';
+      $('answer').appendChild(p);
+    } finally {
+      streaming = false; $('btnAsk').disabled = false;
+    }
+
+    function handleEvent(raw){
+      let name = 'message', data = '';
+      raw.split(/\r?\n/).forEach(line => {
+        if (line.startsWith('event:')) name = line.slice(6).trim();
+        else if (line.startsWith('data:')) data += line.slice(5).trim();
+      });
+      if (!data) return;
+      let payload;
+      try { payload = JSON.parse(data); } catch (e) { return; }
+      if (name === 'token') {
+        if (!firstTokenAt) firstTokenAt = performance.now();
+        const t = document.createElement('span');
+        t.textContent = payload.delta || '';
+        $('answer').appendChild(t);
+        tokens.push(payload.delta || '');
+      } else if (name === 'citation') {
+        pendingCitations.push(payload);
+        lastCitations = pendingCitations.slice();
+        renderCitations();
+      } else if (name === 'done') {
+        donePayload = payload;
+        if (payload && payload.answer) $('answer').textContent = payload.answer;
+        renderMeta(payload || {}, firstTokenAt, startedAt, performance.now());
+        if (payload && payload.citationIds && payload.citationIds.length && lastCitations.length === 0) {
+          // 缓存命中时可能只给 citationIds，没有 citation 事件正文
+          lastCitations = payload.citationIds.map(id => ({ citationId: id, text: '（引用正文可由「查看原文」读取）', locator: {} }));
+          renderCitations();
+        }
+      } else if (name === 'error') {
+        const box = document.createElement('span');
+        box.className = 'msg err';
+        box.textContent = '错误：' + (payload.code || '') + ' ' + (payload.message || '');
+        $('answer').appendChild(box);
+      }
+    }
+  }
+
+  $('btnRetrieve').onclick = async function(){
+    if (!token) { $('answer').innerHTML = '<span class="msg err">请先获取 Token。</span>'; return; }
+    const query = $('question').value.trim() || '年假';
+    clearAnswer();
+    $('answer').textContent = '检索中…';
+    try {
+      const data = await api('/api/v1/retrieve', {
+        method:'POST', headers: authHeaders({'Content-Type':'application/json'}),
+        body: JSON.stringify({ query: query, topK: 3 })
+      });
+      lastCitations = (data.chunks || []).map(c => ({ citationId: c.chunkId, text: c.text, locator: c.locator, score: c.score }));
+      $('answer').textContent = '检索「' + query + '」返回 ' + (data.count || 0) + ' 条' + (data.clamped ? '（topK 已钳制）' : '') + '：';
+      renderCitations();
+    } catch (e) {
+      $('answer').textContent = '检索失败：' + e.message;
+    }
+  };
+
+  $('btnAgent').onclick = async function(){
+    if (!token) { $('answer').innerHTML = '<span class="msg err">请先获取 Token。</span>'; return; }
+    const box = $('agentBox');
+    box.classList.add('show');
+    box.innerHTML = '<span class="muted">调用中…</span>';
+    try {
+      const data = await api('/api/v1/agent/invoke', {
+        method:'POST', headers: authHeaders({'Content-Type':'application/json'}),
+        body: JSON.stringify({ question: '帮我创建一个工单，打印机坏了', sessionId: newSessionId() })
+      });
+      box.innerHTML = '';
+      const head = document.createElement('div');
+      head.className = 'meta';
+      [['路由', data.route || '-'], ['工具', data.toolName || '-'], ['重试', String(data.retryCount ?? 0)],
+       ['置信度', String(data.intentConfidence ?? '-')], ['总尝试', String(data.totalAttempts ?? '-')]]
+        .forEach(([k,v]) => { const s = document.createElement('span'); s.className = 'pill'; s.textContent = k + ' · ' + v; head.appendChild(s); });
+      const out = document.createElement('div');
+      out.className = 'answer'; out.textContent = data.answer || '';
+      box.appendChild(head); box.appendChild(out);
+    } catch (e) {
+      box.innerHTML = '';
+      const p = document.createElement('div'); p.className = 'msg err'; p.textContent = '调用失败：' + e.message; box.appendChild(p);
+    }
+  };
+})();
+</script>
+</body>
+</html>
