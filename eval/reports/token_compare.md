@@ -5,7 +5,7 @@
 - 样本量 = **50**（EVAL_TOKEN_SAMPLE_SIZE = 50，不足取实际值）
 - 语料来源 = 自建样例/合成语料（决策 F，非生产语料）
 - RAG_MODE = memory ｜ Embedding = HashEmbedding
-- 运行时间戳 = 2026-12-11T02:32:03Z
+- 运行时间戳 = 2026-12-19T11:28:37Z
 - 检索 TopK = 3
 - EVAL_DATASET_PATH = `E:\实习\eval\dataset.jsonl`
 - 语料总字符数 = **4093**（chunk 数 = 49）
@@ -26,19 +26,19 @@ dropRate(q)       = (baselineTokens - ragTokens) / baselineTokens
 | --- | --- |
 | 样本量 | 50 |
 | avgBaselineTokens | 1243.20 |
-| avgRagTokens | 623.36 |
-| **avgDropRate** | **0.3025** |
-| **medianDropRate** | **0.4270** |
-| minDropRate / maxDropRate | -0.8988 / 0.7747 |
-| 出现负降幅（RAG 更费 token）的题数 | 10 |
+| avgRagTokens | 560.66 |
+| **avgDropRate** | **0.3961** |
+| **medianDropRate** | **0.4429** |
+| minDropRate / maxDropRate | -0.3325 / 0.8277 |
+| 出现负降幅（RAG 更费 token）的题数 | 6 |
 
 ### 分类别降幅
 
 | 类别 | n | avgBaselineTokens | avgRagTokens | avgDropRate | 负降幅题数 |
 | --- | --- | --- | --- | --- | --- |
-| normal | 17 | 2113.00 | 707.12 | 0.6654 | 0 |
-| table | 17 | 415.00 | 493.41 | -0.1889 | 10 |
-| cross_doc | 16 | 1199.00 | 672.44 | 0.4392 | 0 |
+| normal | 17 | 2113.00 | 641.53 | 0.6964 | 0 |
+| table | 17 | 415.00 | 401.29 | 0.0330 | 6 |
+| cross_doc | 16 | 1199.00 | 644.06 | 0.4628 | 0 |
 
 > 负降幅说明：当目标文档本身很短（如 ``table.pdf`` 全文仅 532 字符）时，「整篇塞入」的基线 token 本就很低，而 RAG 侧还要额外计入 MockLLM 回显引用段落的答案 token，于是 RAG 反而更费 token。这是**如实测得的结论**，不做任何裁剪或凑数。
 
@@ -46,16 +46,16 @@ dropRate(q)       = (baselineTokens - ragTokens) / baselineTokens
 
 | id | type | baselineTokens | ragTokens | dropRate | 语料字符数 |
 | --- | --- | --- | --- | --- | --- |
-| q001 | normal | 2113 | 790 | 0.6261 | 2256 |
-| q131 | table | 415 | 328 | 0.2096 | 532 |
-| q176 | cross_doc | 1199 | 689 | 0.4254 | 1305 |
-| q002 | normal | 2113 | 783 | 0.6294 | 2256 |
-| q132 | table | 415 | 321 | 0.2265 | 532 |
-| q177 | cross_doc | 1199 | 678 | 0.4345 | 1305 |
-| q003 | normal | 2113 | 763 | 0.6389 | 2256 |
-| q133 | table | 415 | 788 | -0.8988 | 532 |
-| q178 | cross_doc | 1199 | 718 | 0.4012 | 1305 |
-| q004 | normal | 2113 | 817 | 0.6133 | 2256 |
+| q001 | normal | 2113 | 665 | 0.6853 | 2256 |
+| q131 | table | 415 | 319 | 0.2313 | 532 |
+| q176 | cross_doc | 1199 | 680 | 0.4329 | 1305 |
+| q002 | normal | 2113 | 651 | 0.6919 | 2256 |
+| q132 | table | 415 | 312 | 0.2482 | 532 |
+| q177 | cross_doc | 1199 | 671 | 0.4404 | 1305 |
+| q003 | normal | 2113 | 634 | 0.7000 | 2256 |
+| q133 | table | 415 | 377 | 0.0916 | 532 |
+| q178 | cross_doc | 1199 | 709 | 0.4087 | 1305 |
+| q004 | normal | 2113 | 799 | 0.6219 | 2256 |
 
 ## 5. baselineTokens 抽验说明
 

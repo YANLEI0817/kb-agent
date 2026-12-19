@@ -6,6 +6,7 @@ SQLiteDocStore / MockTicketStore / RuleGraphAgent 七个实例。
 """
 from __future__ import annotations
 
+from itertools import groupby
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -215,6 +216,8 @@ def build_all(
         "ticketstore": build_ticketstore(cfg),
         "agent_graph": build_agent_graph(cfg, executor=executor),
     }
+    if cfg.is_memory:
+        _restore_memory_index(components)
     logger.info(
         "factory.ready",
         extra={
@@ -224,3 +227,18 @@ def build_all(
         },
     )
     return components
+
+
+def _restore_memory_index(components: Dict[str, Any]) -> None:
+    """仅对纯本地组合使用已保存的原文复建向量，不触发远程模型调用。"""
+    from app.adapters.docstore import SQLiteDocStore
+    from app.adapters.vectorstore import MemoryVectorStore
+    from app.adapters.embedding import HashEmbedding
+
+    docs, vectors, embed = (components[key] for key in ("docstore", "vector_store", "embedding"))
+    if not (isinstance(docs, SQLiteDocStore) and isinstance(vectors, MemoryVectorStore)
+            and isinstance(embed, HashEmbedding)):
+        return
+    for doc_id, rows in groupby(docs.stored_chunks(), key=lambda row: row.doc_id):
+        chunks = list(rows)
+        vectors.upsert(doc_id, chunks, embed.embed([chunk.text for chunk in chunks]))

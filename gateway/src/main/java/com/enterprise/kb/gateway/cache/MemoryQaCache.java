@@ -9,6 +9,7 @@ import reactor.core.publisher.Mono;
 public class MemoryQaCache implements QaCache {
 
     private final int maxEntries;
+    private long version;
     private final LinkedHashMap<String, CachedAnswer> store;
 
     public MemoryQaCache(int maxEntries) {
@@ -19,6 +20,18 @@ public class MemoryQaCache implements QaCache {
                 return size() > MemoryQaCache.this.maxEntries;
             }
         };
+    }
+
+    @Override
+    public synchronized Mono<String> scopedKey(String key) {
+        return Mono.just(version + ":" + key);
+    }
+
+    @Override
+    public synchronized Mono<Void> advanceVersion() {
+        version++;
+        store.clear();
+        return Mono.empty();
     }
 
     @Override

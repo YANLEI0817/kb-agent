@@ -112,7 +112,8 @@ class RuleGraphAgent(AgentGraph):
                 if isinstance(item, dict)
             ]
             citations = [item for item in citations if item]
-            answer = f"已检索到 {len(data)} 条相关段落：" + "、".join(citations[:5])
+            answer = (f"已检索到 {len(data)} 条候选段落，请核对原文。" if data
+                      else "未检索到段落，请补充文档或更换关键词。")
         elif route == "db_query":
             rows = data if isinstance(data, list) else []
             answer = "数据库查询完成，返回 " + str(len(rows)) + " 条记录：" + json.dumps(

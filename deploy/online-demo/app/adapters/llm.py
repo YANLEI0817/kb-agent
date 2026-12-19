@@ -18,17 +18,18 @@ class MockLLM(LLM):
 
     def _compose_answer(self, query: str, chunks: List[Chunk]) -> str:
         """基于上下文组织可读答案（确定性，便于测试流式行为）。"""
+        if not chunks:
+            return "当前知识库未命中相关段落，无法根据现有资料作答。请补充文档，或用更具体的关键词重新提问。"
         lines: List[str] = [
             f"根据知识库检索结果，针对问题「{query}」的回答如下：",
         ]
-        if chunks:
-            for index, chunk in enumerate(chunks[:3], start=1):
-                source = chunk.source or chunk.doc_id
-                snippet = (chunk.text or "").replace("\n", " ")[:180]
-                lines.append(f"[{index}] 来源：{source}；引用ID：{chunk.chunk_id}；内容：{snippet}")
-        else:
-            lines.append("当前知识库未命中相关段落，建议补充文档或调整问题表述。")
-        lines.append("以上结论均来自上述引用段落，可通过引用 ID 跳回原文核对。")
+        for index, chunk in enumerate(chunks[:3], start=1):
+            source = chunk.source or chunk.doc_id
+            snippet = (chunk.text or "").replace("\n", " ")[:280]
+            if len(chunk.text) > 280:
+                snippet += "…"
+            lines.append(f"[{index}] 来源：{source}；引用ID：{chunk.chunk_id}；内容：{snippet}")
+        lines.append("以上为资料摘录，可点击来源核对原文。")
         return "\n".join(lines)
 
     async def stream_answer(

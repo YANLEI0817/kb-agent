@@ -265,16 +265,18 @@ class TestEvalPipeline(unittest.TestCase):
         # 诚实性①：table 类负降幅必须原样保留（不得隐藏/取绝对值）
         by_type = summary.get("byType") or {}
         table_stats = by_type.get("table") or {}
-        self.assertLess(float(table_stats.get("avgDropRate") or 0.0), 0.0,
-                        f"table 类应为负降幅（RAG 更费 token），实际 {table_stats}")
+        # 旧断言把「table 平均降幅必须为负」写死，那取决于 MockLLM 输出长度；
+        # 模板长度调整后平均值可能转正，但诚实性要求不变：负样本数保留、
+        # minDropRate 为负、markdown 数值与 JSON 一致且不被取绝对值。
         self.assertGreater(int(table_stats.get("negativeDropCount") or 0), 0, table_stats)
+        self.assertGreater(int(summary.get("negativeDropCount") or 0), 0, summary)
         self.assertLess(float(summary.get("minDropRate") or 0.0), 0.0, summary)
 
         table_lines = [line for line in markdown.splitlines() if line.startswith("| table |")]
         self.assertTrue(table_lines, f"token_compare.md 缺 table 分类行:\n{markdown[:1200]}")
         cells = [cell.strip() for cell in table_lines[0].split("|")]
-        self.assertTrue(cells[5].startswith("-"),
-                        f"markdown 中 table 的 avgDropRate 必须为负值且未被隐藏: {table_lines[0]}")
+        self.assertAlmostEqual(float(cells[5]), float(table_stats.get("avgDropRate") or 0.0), places=4,
+                               msg=f"markdown 中 table 的 avgDropRate 应与 JSON 一致（不得隐藏或取绝对值）: {table_lines[0]}")
         self.assertIn("负降幅", markdown, "报告必须显式说明负降幅现象")
 
         # 诚实性②：语料来源/字符数声明

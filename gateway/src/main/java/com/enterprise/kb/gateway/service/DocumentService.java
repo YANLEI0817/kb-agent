@@ -2,6 +2,7 @@ package com.enterprise.kb.gateway.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.enterprise.kb.gateway.client.AgentClient;
+import com.enterprise.kb.gateway.cache.QaCache;
 import com.enterprise.kb.gateway.common.ApiTypes;
 import com.enterprise.kb.gateway.common.ApiTypes.ApiException;
 import com.enterprise.kb.gateway.common.ApiTypes.ErrorCode;
@@ -30,9 +31,25 @@ public class DocumentService {
     private final AgentClient agentClient;
     private final ObjectMapper objectMapper;
 
-    public DocumentService(AgentClient agentClient, ObjectMapper objectMapper) {
+    private final QaCache cache;
+
+    public DocumentService(AgentClient agentClient, ObjectMapper objectMapper, QaCache cache) {
+        this.cache = cache;
         this.agentClient = agentClient;
         this.objectMapper = objectMapper;
+    }
+
+    private Mono<IngestResponse> refreshCache(IngestResponse response) {
+        // 批量请求中即使第一项重复，后面的文档也可能是新写入。
+        boolean changed = response.results() == null || response.results().isEmpty()
+                ? !response.duplicate() && response.chunkCount() > 0
+                : response.results().stream().anyMatch(item -> item.ok() && !item.duplicate());
+        if (!changed) return Mono.just(response);
+        return cache.advanceVersion().onErrorResume(error -> {
+            org.slf4j.LoggerFactory.getLogger(DocumentService.class)
+                    .warn("Document persisted, cache refresh failed", error);
+            return Mono.empty();
+        }).thenReturn(response);
     }
 
     /** I2 文本入库。 */
@@ -45,6 +62,7 @@ public class DocumentService {
             return Mono.error(new ApiException(ErrorCode.INVALID_PARAM, "文本过长"));
         }
         return agentClient.ingest(request, requestId)
+                .flatMap(this::refreshCache)
                 .onErrorMap(this::mapError);
     }
 
@@ -82,6 +100,7 @@ public class DocumentService {
             }
         }
         return agentClient.ingestFile(docId, safeName, content, meta, requestId)
+                .flatMap(this::refreshCache)
                 .onErrorMap(this::mapError);
     }
 

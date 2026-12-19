@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generatedAt": "2026-12-11T02:32:01Z",
+    "generatedAt": "2026-12-19T11:28:35Z",
     "datasetPath": "E:\\实习\\eval\\dataset.jsonl",
     "corpusDir": "E:\\实习\\eval\\corpus",
     "topK": 3,
@@ -15,13 +15,98 @@
     "ragMode": "memory",
     "embedding": "HashEmbedding",
     "reranker": "RuleReranker",
-    "vectorCountBefore": 49,
+    "vectorCountBefore": 0,
     "corpusChars": 4093,
     "corpusChunks": 49,
     "ingest": {
-      "docs": [],
+      "docs": [
+        {
+          "docId": "doc_eval_policy",
+          "file": "policy.txt",
+          "chunkCount": 21,
+          "duplicate": false,
+          "parserInfo": {
+            "format": "txt",
+            "engine": "plain",
+            "ocr": false,
+            "pagesProcessed": 1,
+            "batches": 1,
+            "failedBatches": 0,
+            "tableCount": 0,
+            "tableAligned": true,
+            "skippedPages": 0,
+            "partial": false,
+            "pageCount": 1,
+            "batchSize": 50,
+            "failures": []
+          }
+        },
+        {
+          "docId": "doc_eval_table",
+          "file": "table.pdf",
+          "chunkCount": 12,
+          "duplicate": false,
+          "parserInfo": {
+            "format": "pdf",
+            "engine": "pdfplumber",
+            "ocr": false,
+            "pagesProcessed": 3,
+            "batches": 1,
+            "failedBatches": 0,
+            "tableCount": 3,
+            "tableAligned": true,
+            "skippedPages": 0,
+            "partial": false,
+            "pageCount": 3,
+            "batchSize": 50,
+            "failures": []
+          }
+        },
+        {
+          "docId": "doc_eval_cross_a",
+          "file": "cross_a.pdf",
+          "chunkCount": 8,
+          "duplicate": false,
+          "parserInfo": {
+            "format": "pdf",
+            "engine": "pdfplumber",
+            "ocr": false,
+            "pagesProcessed": 8,
+            "batches": 1,
+            "failedBatches": 0,
+            "tableCount": 0,
+            "tableAligned": true,
+            "skippedPages": 0,
+            "partial": false,
+            "pageCount": 8,
+            "batchSize": 50,
+            "failures": []
+          }
+        },
+        {
+          "docId": "doc_eval_cross_b",
+          "file": "cross_b.pdf",
+          "chunkCount": 8,
+          "duplicate": false,
+          "parserInfo": {
+            "format": "pdf",
+            "engine": "pdfplumber",
+            "ocr": false,
+            "pagesProcessed": 8,
+            "batches": 1,
+            "failedBatches": 0,
+            "tableCount": 0,
+            "tableAligned": true,
+            "skippedPages": 0,
+            "partial": false,
+            "pageCount": 8,
+            "batchSize": 50,
+            "failures": []
+          }
+        }
+      ],
       "duplicate": 0,
-      "chunks": 0,
+      "chunks": 49,
       "errors": []
     }
   },

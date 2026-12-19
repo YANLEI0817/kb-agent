@@ -6,6 +6,7 @@ from typing import AsyncIterator, List, Union
 from app.config import Settings, get_settings
 from app.core.models import Chunk, Citation, RagResult, ScoredChunk, Token, clamp_score
 from app.core.ports import Embedding, LLM, Reranker, VectorStore
+from app.rag.evidence import supported_hits
 
 ChunkLike = Union[Chunk, ScoredChunk]
 
@@ -45,6 +46,16 @@ class RagPipeline:
         # 稳定 tie-break：score 降序 -> chunkId 升序（确定性，可复跑）
         scored.sort(key=lambda item: (-item[1], item[0].chunk_id))
         return [ScoredChunk(chunk=chunk, score=score) for chunk, score in scored]
+
+    def answer_context(self, query: str, top_k: int) -> List[ScoredChunk]:
+        """先取重排候选，再为哈希基线筛选可用于回答的片段。"""
+        if not (self._settings.is_memory and self._settings.resolve_provider("embedding") == "hash"):
+            return self.retrieve(query, top_k)
+        # 哈希向量在文档多时会把字面不相关片段挤进 top_k；过滤前先扩大候选池，
+        # 再从较大池中筛出可回答片段并截回 top_k，避免"全被筛掉"变成无命中。
+        pool_size = min(20, max(int(top_k) * 4, 10))
+        candidates = self.retrieve(query, pool_size)
+        return supported_hits(query, candidates)[:top_k]
 
     @staticmethod
     def as_chunks(chunks: List[ChunkLike]) -> List[Chunk]:

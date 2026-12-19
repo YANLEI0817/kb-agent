@@ -161,30 +161,26 @@ async def _ingest_one(
     fingerprint = content_hash("".join(document.text for document in documents))
     docstore = request.app.state.components["docstore"]
 
-    if docstore.exists(doc_id, fingerprint):
+    # 一个 ID 对应一份不可变原文，防止向量已被替换而历史引用仍指向旧文本。
+    def duplicate_result():
         existing = docstore.get_doc(doc_id) or {}
-        if settings.mode == "memory":
-            # memory 向量库在进程内，服务重启后向量丢失，而 SQLite 里的文档元数据仍在。
-            # 若重复判定直接返回，该文档会永久检索不到；这里幂等补写向量。
-            # real 模式下 Milvus 持久化，不触发补写。
-            vectors = await asyncio.to_thread(
-                _embed_with_gate, request, [chunk.text for chunk in chunks]
-            )
-            request.app.state.components["vector_store"].upsert(doc_id, chunks, vectors)
+        if existing.get("contentHash") != fingerprint:
+            raise ApiError(ErrorCode.INVALID_PARAM, "文档 ID 已用于其他内容，请更换文档 ID 后重新入库")
         return {
-            "docId": doc_id,
-            "ok": True,
-            "chunkCount": int(existing.get("chunkCount") or len(chunks)),
-            "duplicate": True,
-            "reason": "",
-            "parserInfo": parser_info,
+            "docId": doc_id, "ok": True, "chunkCount": existing["chunkCount"],
+            "duplicate": True, "reason": "", "parserInfo": parser_info,
         }
+
+    if docstore.get_doc(doc_id):
+        return duplicate_result()
 
     vectors = await asyncio.to_thread(
         _embed_with_gate, request, [chunk.text for chunk in chunks]
     )
+    # 两个请求可能同时通过上面的检查。先在元数据存储中竞争唯一键。
+    if not docstore.save(doc_id, chunks, meta, fingerprint):
+        return duplicate_result()
     request.app.state.components["vector_store"].upsert(doc_id, chunks, vectors)
-    docstore.save(doc_id, chunks, meta, fingerprint)
     return {
         "docId": doc_id,
         "ok": True,
@@ -208,7 +204,7 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
     async def generate():
         started = asyncio.get_event_loop().time()
         try:
-            hits = pipeline.retrieve(question, top_k)
+            hits = await asyncio.to_thread(pipeline.answer_context, question, top_k)
             citations = pipeline.build_citations(hits)
             for citation in citations:
                 yield _sse("citation", citation.to_dict())
@@ -369,7 +365,7 @@ async def ingest(request: Request) -> JSONResponse:
 @router.post("/retrieve")
 async def retrieve(payload: RetrieveRequest, request: Request) -> Dict[str, Any]:
     """I3 检索：按 score 降序，条数 <= topK。"""
-    hits = _pipeline(request).retrieve(payload.query, payload.topK)
+    hits = await asyncio.to_thread(_pipeline(request).retrieve, payload.query, payload.topK)
     data = {
         "chunks": [hit.to_dict() for hit in hits],
         "count": len(hits),

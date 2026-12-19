@@ -17,6 +17,7 @@ public class RedisQaCache implements QaCache {
 
     private static final Logger LOG = LoggerFactory.getLogger(RedisQaCache.class);
     private static final String KEY_PREFIX = "gw:";
+    private static final String VERSION = KEY_PREFIX + "kb:version";
 
     private final ReactiveStringRedisTemplate redis;
     private final ObjectMapper objectMapper;
@@ -24,6 +25,17 @@ public class RedisQaCache implements QaCache {
     public RedisQaCache(ReactiveStringRedisTemplate redis, ObjectMapper objectMapper) {
         this.redis = redis;
         this.objectMapper = objectMapper;
+    }
+
+    @Override
+    public Mono<String> scopedKey(String key) {
+        return redis.opsForValue().get(VERSION).defaultIfEmpty("0")
+                .map(version -> version + ":" + key);
+    }
+
+    @Override
+    public Mono<Void> advanceVersion() {
+        return redis.opsForValue().increment(VERSION).then();
     }
 
     @Override
@@ -37,6 +49,7 @@ public class RedisQaCache implements QaCache {
                         return Mono.just(Optional.<CachedAnswer>empty());
                     }
                 })
+                .defaultIfEmpty(Optional.empty())
                 .onErrorReturn(Optional.empty());
     }
 
@@ -44,7 +57,7 @@ public class RedisQaCache implements QaCache {
     public Mono<Void> put(String key, CachedAnswer value) {
         try {
             String json = objectMapper.writeValueAsString(value);
-            return redis.opsForValue().set(KEY_PREFIX + key, json).then();
+            return redis.opsForValue().set(KEY_PREFIX + key, json, java.time.Duration.ofMinutes(30)).then();
         } catch (Exception exception) {
             LOG.warn("redis.cache.serialize.error {}", exception.getMessage());
             return Mono.empty();

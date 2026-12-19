@@ -115,7 +115,7 @@ class Parser:
         title = str(metadata.get("title") or Path(filename or "").stem)
 
         if extension in ("txt", "md"):
-            blocks = self._parse_plain(data)
+            blocks = self._parse_plain(data, markdown=extension == "md")
             info = self._plain_info(extension, "plain")
         elif extension == "pdf":
             outcome = BatchOutcome()
@@ -195,13 +195,27 @@ class Parser:
         }
 
     # ================================================================== TXT / MD
-    def _parse_plain(self, data: bytes) -> List[ParsedBlock]:
+    def _parse_plain(self, data: bytes, markdown: bool = False) -> List[ParsedBlock]:
         """TXT/MD：按空行分段，记录字符偏移（文本产出与 v1 逐字一致）。"""
         try:
             text = data.decode("utf-8")
         except UnicodeDecodeError:
             text = data.decode("gbk", errors="replace")
-        return self._plain_blocks(text)
+        blocks = self._plain_blocks(text)
+        if not markdown:
+            return blocks
+        # Markdown 常在引导句与清单之间留空行。将二者按原始字符范围合并，保留定位。
+        merged: List[ParsedBlock] = []
+        for block in blocks:
+            if (merged and merged[-1].text.endswith(("：", ":"))
+                    and re.match(r"(?:[-*+]|\d+[.)])\s+|\|", block.text)):
+                prev = merged[-1]
+                start = text.index(prev.text, prev.offset)
+                end = text.index(block.text, block.offset) + len(block.text)
+                prev.offset, prev.text = start, text[start:end]
+            else:
+                merged.append(block)
+        return merged
 
     def _plain_blocks(self, text: str) -> List[ParsedBlock]:
         """把纯文本切成 ``ParsedBlock``（page 恒 1，与 v1 语义一致）。"""

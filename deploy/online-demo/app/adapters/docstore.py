@@ -207,6 +207,23 @@ class SQLiteDocStore(DocStore):
             )
             return True
 
+    def stored_chunks(self):
+        """启动时按文档、序号顺序读取，避免逐片段开连接。"""
+        with self._connect() as conn:
+            for row in conn.execute(
+                "SELECT chunk_id, doc_id, text, locator_json, content_hash, source, title "
+                "FROM chunks ORDER BY doc_id, seq"
+            ):
+                yield self._chunk_from_row(row)
+
+    @staticmethod
+    def _chunk_from_row(row: sqlite3.Row) -> Chunk:
+        return Chunk.from_dict({
+            "chunkId": row["chunk_id"], "docId": row["doc_id"], "text": row["text"],
+            "locator": json.loads(row["locator_json"] or "{}"),
+            "contentHash": row["content_hash"], "source": row["source"], "title": row["title"],
+        })
+
     def get_chunk(self, doc_id: str, chunk_id: str) -> Optional[Chunk]:
         """凭 (docId, chunkId) 取回原文片段（逐字一致）。"""
         with self._lock, self._connect() as conn:
@@ -217,17 +234,7 @@ class SQLiteDocStore(DocStore):
             ).fetchone()
             if row is None:
                 return None
-            return Chunk.from_dict(
-                {
-                    "chunkId": row["chunk_id"],
-                    "docId": row["doc_id"],
-                    "text": row["text"],
-                    "locator": json.loads(row["locator_json"] or "{}"),
-                    "contentHash": row["content_hash"],
-                    "source": row["source"],
-                    "title": row["title"],
-                }
-            )
+            return self._chunk_from_row(row)
 
     def get_doc(self, doc_id: str) -> Optional[Dict[str, Any]]:
         """读取文档元信息。"""

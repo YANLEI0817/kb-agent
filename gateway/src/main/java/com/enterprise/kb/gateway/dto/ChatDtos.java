@@ -72,6 +72,10 @@ public final class ChatDtos {
             boolean truncated,
             boolean clamped,
             String agentCallId) {
+        @com.fasterxml.jackson.annotation.JsonProperty("noHits")
+        public boolean noHits() {
+            return degraded && "retrieve".equals(route) && (citationIds == null || citationIds.isEmpty());
+        }
     }
 
     /** 缓存中保存的引用详情，用于命中时重建 citation 事件（决策 U2）。 */

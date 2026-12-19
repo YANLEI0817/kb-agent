@@ -85,14 +85,16 @@ public class ChatService {
             MDC.put("requestId", requestId);
             MDC.put("sessionId", effectiveSession);
             MDC.put("mode", properties.getMode());
-            return cache.get(key)
-                    .onErrorResume(exception -> Mono.just(Optional.<CachedAnswer>empty()))
-                    .flatMapMany(cached -> {
-                        if (cached.isPresent()) {
-                            return fromCache(cached.get(), requestId, truncated, clamped);
+            return cache.scopedKey(key).onErrorReturn("")
+                    .flatMapMany(scoped -> {
+                        if (scoped.isEmpty()) {
+                            return fromPython(downstream, question, scoped, requestId, truncated, clamped);
                         }
-                        return fromPython(
-                                downstream, question, key, requestId, truncated, clamped);
+                        return cache.get(scoped)
+                                .onErrorReturn(Optional.empty())
+                                .flatMapMany(cached -> cached.isPresent()
+                                        ? fromCache(cached.get(), requestId, truncated, clamped)
+                                        : fromPython(downstream, question, scoped, requestId, truncated, clamped));
                     });
         }).doFinally(signal -> {
             double latencyMs = (System.nanoTime() - started) / 1_000_000.0;
@@ -159,7 +161,7 @@ public class ChatService {
                                     payload.answer(), payload.citationIds(), citations, payload);
                             // 降级/无引用的回答不入缓存：知识库还是空的时候命中一次，
                             // 会把「未命中相关段落」固化在缓存里，后续补文档也查不出来。
-                            boolean cacheable = !payload.degraded()
+                            boolean cacheable = !cacheKey.isEmpty() && !payload.degraded()
                                     && payload.citationIds() != null
                                     && !payload.citationIds().isEmpty();
                             if (cacheable) {

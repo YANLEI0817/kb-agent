@@ -43,3 +43,6 @@ deploy/online-demo/data/
 
 # ---- 发布应用标记文件 ----
 .wbapp_*.genie
+
+# ---- 测试运行目录 ----
+tests/.run/

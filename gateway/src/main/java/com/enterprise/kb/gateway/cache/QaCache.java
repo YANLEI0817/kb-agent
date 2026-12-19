@@ -13,6 +13,11 @@ import reactor.core.publisher.Mono;
 /** 缓存端口与键生成工具（DESIGN 决策 A8 / §7.5）。 */
 public interface QaCache {
 
+    /** 问答开始时固定版本，入库前的慢请求只能回写旧版本。 */
+    Mono<String> scopedKey(String key);
+
+    Mono<Void> advanceVersion();
+
     Mono<java.util.Optional<CachedAnswer>> get(String key);
 
     Mono<Void> put(String key, CachedAnswer value);

@@ -23,6 +23,15 @@ AGENT_DIR = ROOT / "agent"
 GATEWAY_DIR = ROOT / "gateway"
 JAR = GATEWAY_DIR / "target" / "kb-gateway.jar"
 LOG_DIR = ROOT / "tests" / "logs"
+# 测试专用 SQLite：每次导入清空，避免历次运行累积的文档污染向量召回与用例结果
+RUN_DIR = ROOT / "tests" / ".run"
+TEST_SQLITE = RUN_DIR / "kb.sqlite3"
+RUN_DIR.mkdir(parents=True, exist_ok=True)
+for _name in ("kb.sqlite3", "kb.sqlite3-journal"):
+    try:
+        (RUN_DIR / _name).unlink()
+    except FileNotFoundError:
+        pass
 
 GW = "http://127.0.0.1:8080"
 PY = "http://127.0.0.1:8001"
@@ -95,7 +104,8 @@ def start_agent() -> bool:
         "agent",
         [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8001"],
         AGENT_DIR,
-        {"RAG_MODE": "memory", "INTERNAL_TOKEN": INTERNAL_TOKEN},
+        {"RAG_MODE": "memory", "INTERNAL_TOKEN": INTERNAL_TOKEN,
+         "AGENT_SQLITE_PATH": str(TEST_SQLITE)},
         agent_up,
         timeout=45,
     )

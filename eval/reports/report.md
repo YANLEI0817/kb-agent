@@ -5,7 +5,7 @@
 - 样本量 N = **215**（sampleSizeAdequate = true）
 - 语料来源 = 自建样例/合成语料（决策 F，非生产语料）
 - RAG_MODE = memory ｜ Embedding = HashEmbedding ｜ Reranker = RuleReranker
-- 运行时间戳 = 2026-12-11T02:32:01Z
+- 运行时间戳 = 2026-12-19T11:28:35Z
 - 检索 TopK = 3
 - EVAL_DATASET_PATH = `E:\实习\eval\dataset.jsonl`
 - EVAL_CORPUS_DIR = `E:\实习\eval\corpus`

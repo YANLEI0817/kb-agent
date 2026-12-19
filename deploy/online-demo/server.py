@@ -24,6 +24,7 @@ import hmac
 import json
 import os
 import re
+import sqlite3
 import sys
 import time
 import types
@@ -89,16 +90,53 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 logger = get_logger("online_demo")
 
 
-async def _ensure_sample_kb(application: FastAPI) -> None:
-    """启动时把示例知识库写入（幂等）。
+SAMPLE_VERSION_FILE = DATA_DIR / "sample.version"
 
-    memory 模式下向量在进程内，进程重启即丢失；每次都调用入库，
-    重复分支会幂等补写向量，保证重启后检索仍可用。
+
+def _reset_sample_doc(application: FastAPI) -> None:
+    """示例文档版本变化时清理旧切片（SQLite 行 + 进程内向量）。"""
+    try:
+        vector_store = application.state.components["vector_store"]
+        if hasattr(vector_store, "delete"):
+            vector_store.delete(SAMPLE_DOC_ID)
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        conn = sqlite3.connect(application.state.settings.sqlite_path, timeout=10.0)
+        try:
+            conn.execute("DELETE FROM chunks WHERE doc_id = ?", (SAMPLE_DOC_ID,))
+            conn.execute("DELETE FROM documents WHERE doc_id = ?", (SAMPLE_DOC_ID,))
+            conn.commit()
+        finally:
+            conn.close()
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("online_demo.sample_reset_failed", extra={"detail": str(exc)})
+
+
+async def _ensure_sample_kb(application: FastAPI) -> None:
+    """启动时写入示例知识库（幂等，按内容摘要感知版本变化）。
+
+    - 已有 SQLite 片段由工厂 _restore_memory_index 复建向量索引，无需每次重灌；
+    - 示例文件或解析器变化导致摘要变化时，先清掉旧的示例切片再重建，
+      避免发布后仍沿用旧的解析结果。
     """
     sample = SAMPLE_DIR / SAMPLE_FILENAME
     if not sample.exists():
         return
     try:
+        digest = hashlib.sha256(sample.read_bytes()).hexdigest()
+        try:
+            previous = SAMPLE_VERSION_FILE.read_text(encoding="utf-8").strip()
+        except OSError:
+            previous = ""
+        if previous != digest:
+            _reset_sample_doc(application)
+            try:
+                SAMPLE_VERSION_FILE.write_text(digest, encoding="utf-8")
+            except OSError:
+                pass
+        if application.state.components["docstore"].get_doc(SAMPLE_DOC_ID):
+            return
         fake_request = types.SimpleNamespace(app=application, headers={})
         await _ingest_one(
             fake_request,
@@ -111,6 +149,7 @@ async def _ensure_sample_kb(application: FastAPI) -> None:
     except Exception as exc:  # noqa: BLE001 - 示例入库失败不阻塞服务启动
         logger.warning("online_demo.sample_seed_failed", extra={"detail": str(exc)})
 
+
 DEMO_APP_ID = os.environ.get("DEMO_APP_ID", "demo-app")
 DEMO_APP_SECRET = os.environ.get("DEMO_APP_SECRET", "demo-secret-change-me")
 TOKEN_TTL_S = 3600
@@ -122,6 +161,7 @@ ALLOWED_UPLOAD_EXT = {"txt", "md", "pdf", "docx"}
 CACHE_TTL_S = 600
 CACHE_MAX_ENTRIES = 256
 _QA_CACHE: Dict[str, Dict[str, Any]] = {}
+_KB_VERSION = 0
 
 FALLBACK_ANSWER = "知识库服务暂时不可用，请稍后重试。当前问题未被处理，未产生任何引用。"
 
@@ -176,7 +216,7 @@ async def lifespan(application: FastAPI):
     application.state.monitor = monitor
     application.state.watchdog = watchdog
 
-    # 自带示例知识库：首次启动或进程重启（内存向量丢失）时自动补写
+    # 已有 SQLite 片段由工厂复建索引，首次运行补充示例手册。
     await _ensure_sample_kb(application)
 
     yield
@@ -383,7 +423,7 @@ async def chat_stream_public(request: Request):
         return _err(400, "INVALID_PARAM", "问题为空，或 sessionId / topK 不合法")
 
     request_id = request.headers.get("X-Request-Id") or new_request_id()
-    cache_key = _cache_key(chat_req.question, chat_req.topK)
+    cache_key = f"{_KB_VERSION}:" + _cache_key(chat_req.question, chat_req.topK)
 
     async def generate() -> AsyncIterator[str]:
         cached = _QA_CACHE.get(cache_key)
@@ -557,6 +597,10 @@ async def ingest_public(request: Request):
     except Exception:
         return _err(500, "INTERNAL", "入库失败")
 
+    global _KB_VERSION
+    if any(item.get("ok") and not item.get("duplicate") for item in results):
+        _KB_VERSION += 1
+        _QA_CACHE.clear()
     first = results[0] if results else {}
     data = {
         "docId": first.get("docId", ""),
