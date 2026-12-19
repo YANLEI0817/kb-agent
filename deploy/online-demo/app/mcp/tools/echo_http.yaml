@@ -1,0 +1,16 @@
+name: echo_http
+description: 将消息回显到外部 HTTP 端点（通用 HTTP 工具，证明声明即接入）
+inputSchema:
+  type: object
+  properties:
+    message: {type: string, description: 待回显消息}
+  required: [message]
+exec:
+  type: http
+  method: POST
+  url: "http://127.0.0.1:9000/echo"
+  bodyTemplate: '{"msg":"${message}"}'
+  timeoutMs: 2000
+retry:
+  maxAttempts: 2
+  backoffMs: 200

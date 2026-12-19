@@ -1,0 +1,17 @@
+name: ticket_create
+description: 创建工单并回写工单号；同一 requestId 重复调用幂等，不重复建单
+inputSchema:
+  type: object
+  properties:
+    title: {type: string, description: 工单标题}
+    description: {type: string, description: 工单描述}
+    requestId: {type: string, description: 幂等键（来自 X-Request-Id）}
+    sessionId: {type: string, description: 会话标识}
+  required: [title, description]
+exec:
+  type: internal
+  target: ticketstore.create
+  timeoutMs: 3000
+retry:
+  maxAttempts: 2
+  backoffMs: 200

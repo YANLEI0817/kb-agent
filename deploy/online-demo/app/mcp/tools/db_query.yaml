@@ -1,0 +1,15 @@
+name: db_query
+description: 只读查询企业示例数据库（kb_demo.employees 员工表），仅允许白名单 SELECT
+inputSchema:
+  type: object
+  properties:
+    dept: {type: string, description: 部门名称，例如 研发部}
+    limit: {type: integer, default: 10, minimum: 1, maximum: 100}
+  required: [dept]
+exec:
+  type: sql
+  target: "SELECT id, name, dept, title, salary FROM kb_demo.employees WHERE dept = :dept LIMIT :limit"
+  timeoutMs: 3000
+retry:
+  maxAttempts: 2
+  backoffMs: 200

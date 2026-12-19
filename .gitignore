@@ -37,3 +37,6 @@ Thumbs.db
 # ---- 本机 AI 协作元数据（不属于项目内容）----
 .workbuddy/
 .ai-memory/
+
+# ---- 在线演示版运行期数据 ----
+deploy/online-demo/data/

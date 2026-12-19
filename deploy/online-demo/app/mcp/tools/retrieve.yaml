@@ -1,0 +1,15 @@
+name: knowledge_retrieve
+description: 从企业知识库检索与问题相关的段落，返回带引用 ID 的片段
+inputSchema:
+  type: object
+  properties:
+    query: {type: string, description: 检索问题}
+    topK: {type: integer, default: 5, minimum: 1, maximum: 20}
+  required: [query]
+exec:
+  type: internal
+  target: rag.pipeline.retrieve
+  timeoutMs: 3000
+retry:
+  maxAttempts: 2
+  backoffMs: 200

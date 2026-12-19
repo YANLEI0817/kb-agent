@@ -312,6 +312,20 @@ java -jar target/kb-gateway.jar --server.port=8080
 
 > **踩坑提示**：如果宿主机存在环境变量 `SERVER__PORT`，Spring 的宽松绑定会覆盖配置文件里的端口，启动时务必显式传 `--server.port=8080`。项目里已改用自定义变量 `KB_GATEWAY_PORT` 规避。
 
+### 方式三：单端口在线演示版（`deploy/online-demo/`）
+
+给只能暴露一个 HTTP 端口的发布沙箱（App Publishing 等）准备的打包形态：把「网关契约 + Python 智能服务」折成一个 FastAPI 进程，不含 Java 与 Redis/MySQL/Milvus。
+
+```bash
+cd deploy/online-demo
+python -m pip install -r requirements.txt
+PORT=8090 python server.py       # 打开 http://127.0.0.1:8090/
+```
+
+- 后端逻辑直接复用 `agent/app`（拷贝），控制台复用网关静态页，`server.py` 只补 Token、缓存、健康结构等薄契约
+- 固定 `RAG_MODE=memory`，启动时自动灌入示例制度汇编（213 个片段）；进程重启后向量丢失会自动补写
+- 定位是演示：无限流、无熔断，Token 与问答缓存都在进程内
+
 ### 冒烟验证
 
 ```bash
@@ -617,6 +631,10 @@ python eval/run_token_compare.py    # → eval/reports/token_compare.{json,md}
 │   ├── make_*.py run_*.py         # 生成与评测脚本
 │   └── reports/                   # 评测产物
 ├── tests/                         # 71 个集成用例（unittest）
+├── deploy/online-demo/            # 单端口在线演示版（FastAPI 单进程）
+│   ├── server.py                  # 网关薄契约：Token / 缓存 / 健康结构
+│   ├── app/ static/ sample/       # 复用 agent/app、控制台、示例知识库
+│   └── requirements.txt
 └── docs/                          # PRD / 设计 / 测试报告 / 图示
     └── samples/
         └── enterprise-handbook.md   # 示例知识库文档（17 章 155 条，可直接上传入库）
