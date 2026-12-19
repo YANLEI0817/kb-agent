@@ -40,3 +40,6 @@ Thumbs.db
 
 # ---- 在线演示版运行期数据 ----
 deploy/online-demo/data/
+
+# ---- 发布应用标记文件 ----
+.wbapp_*.genie

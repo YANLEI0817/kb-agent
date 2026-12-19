@@ -18,11 +18,12 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import hashlib
+import hmac
 import json
 import os
 import re
-import secrets
 import sys
 import time
 import types
@@ -120,7 +121,6 @@ ALLOWED_UPLOAD_EXT = {"txt", "md", "pdf", "docx"}
 # 「知识库未命中」这类空回答固化进缓存。
 CACHE_TTL_S = 600
 CACHE_MAX_ENTRIES = 256
-_TOKEN_CACHE: Dict[str, float] = {}
 _QA_CACHE: Dict[str, Dict[str, Any]] = {}
 
 FALLBACK_ANSWER = "知识库服务暂时不可用，请稍后重试。当前问题未被处理，未产生任何引用。"
@@ -224,30 +224,68 @@ async def _handle_unexpected(request: Request, exc: Exception) -> JSONResponse:
 
 
 # ---------------------------------------------------------------------------
-# 鉴权：进程内 Token（演示版极简实现）
+# 鉴权：无状态 HMAC Token
+#   - 不依赖进程内字典：多 worker / 进程重启后 token 仍然有效；
+#   - 除了标准的 Authorization: Bearer，也接受 X-Access-Token 头、
+#     access_token 查询参数和 kba_token Cookie（发布网关可能改写请求头）。
 # ---------------------------------------------------------------------------
+DEMO_AUTH_SECRET = os.environ.get("DEMO_AUTH_SECRET", "kb-agent-online-demo-auth-secret")
+
+
+def _b64e(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
+
+
+def _b64d(text: str) -> bytes:
+    padding = "=" * (-len(text) % 4)
+    return base64.urlsafe_b64decode(text + padding)
+
+
+def _sign(body: str) -> str:
+    return _b64e(hmac.new(DEMO_AUTH_SECRET.encode("utf-8"), body.encode("ascii"), hashlib.sha256).digest())
+
+
 def _issue_token() -> str:
-    now = time.time()
-    for token, expire_at in list(_TOKEN_CACHE.items()):
-        if expire_at <= now:
-            _TOKEN_CACHE.pop(token, None)
-    token = secrets.token_urlsafe(32)
-    _TOKEN_CACHE[token] = now + TOKEN_TTL_S
-    return token
+    payload = json.dumps({"sub": DEMO_APP_ID, "exp": int(time.time()) + TOKEN_TTL_S}, separators=(",", ":"))
+    body = _b64e(payload.encode("utf-8"))
+    return body + "." + _sign(body)
 
 
 def _token_valid(token: str) -> bool:
-    expire_at = _TOKEN_CACHE.get(token or "")
-    return expire_at is not None and expire_at > time.time()
+    if not token or "." not in token:
+        return False
+    body, signature = token.split(".", 1)
+    if not hmac.compare_digest(signature, _sign(body)):
+        return False
+    try:
+        payload = json.loads(_b64d(body))
+    except Exception:
+        return False
+    return int(payload.get("exp") or 0) > time.time()
+
+
+def _extract_token(request: Request) -> str:
+    # 发布网关会把 Authorization 头替换成平台自己的 Bearer，因此优先读自定义头
+    custom = (request.headers.get("x-kb-token") or "").strip()
+    if custom:
+        return custom
+    header = request.headers.get("authorization") or ""
+    if header.lower().startswith("bearer "):
+        return header[7:].strip()
+    alt = (request.headers.get("x-access-token") or "").strip()
+    if alt:
+        return alt
+    from_query = request.query_params.get("access_token")
+    if from_query:
+        return from_query.strip()
+    return (request.cookies.get("kba_token") or "").strip()
 
 
 @app.middleware("http")
 async def _auth_middleware(request: Request, call_next):
     path = request.url.path
     if path.startswith("/api/") and path != "/api/v1/auth/token":
-        header = request.headers.get("authorization") or ""
-        token = header[7:].strip() if header.lower().startswith("bearer ") else ""
-        if not _token_valid(token):
+        if not _token_valid(_extract_token(request)):
             return JSONResponse(
                 status_code=401,
                 content={"code": "UNAUTHORIZED", "data": None, "message": "Token 缺失或无效"},

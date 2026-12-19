@@ -151,7 +151,12 @@
     opts = opts || {};
     let token;
     try { token = await auth(); } catch (e) { throw new Error(e.message); }
-    const headers = Object.assign({}, opts.headers || {}, { Authorization: 'Bearer ' + token });
+    const headers = Object.assign({}, opts.headers || {}, {
+      Authorization: 'Bearer ' + token,
+      // 在线演示版发布后，网关会把 Authorization 替换成平台自己的 Bearer；
+      // 额外发一个自定义头，演示版后端从它读 token，Java 网关忽略该头。
+      'X-KB-Token': token
+    });
     let body = opts.body;
     if (opts.json !== undefined) {
       headers['Content-Type'] = 'application/json';
@@ -689,7 +694,7 @@
     const resp = await fetch('/api/v1/chat/stream', {
       method: 'POST',
       signal: signal,
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, 'X-KB-Token': token },
       body: JSON.stringify(payload)
     });
     if (!resp.ok || !resp.body) {

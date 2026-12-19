@@ -1,5 +1,5 @@
 # KB Agent 在线演示版依赖（单端口 Python 服务）
-# 只依赖 memory 模式所需的基础包 + 解析层可选包，不含 MySQL / Milvus / Redis 驱动。
+# 仅 memory 模式基础包 + 文档解析可选包；不包含任何外部数据库、缓存或向量库驱动。
 fastapi>=0.115.6
 uvicorn>=0.34.0
 pydantic>=2.9.2
