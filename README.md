@@ -360,6 +360,8 @@ curl -s -X POST http://127.0.0.1:8080/api/v1/auth/token \
 
 前端源码位于 [gateway/src/main/resources/static](gateway/src/main/resources/static/)。`index.html` 提供页面结构和问答模板，`assets/app.js` 管理导航与设置，`core.js` 封装接口和公共组件，`chat.js` 与 `console.js` 分别负责问答和其他视图。修改后按[演示版说明](deploy/online-demo/README.md)同步静态文件，通过 HTTP 服务预览。
 
+面试或汇报用的演示脚本（环境准备、逐步操作、可能的提问与应对）见 [docs/DEMO_PLAYBOOK.md](docs/DEMO_PLAYBOOK.md)。
+
 仓库自带一份完整的示例知识库文档 [docs/samples/enterprise-handbook.md](docs/samples/enterprise-handbook.md)（星云科技企业管理规章制度汇编，17 章 155 条、约 1.28 万字，覆盖入职、考勤、休假、薪酬、绩效、差旅、报销、采购、信息安全、保密等）。在控制台「知识库」页的「文件上传」里选它即可入库，203 个片段，之后可以直接问「年假有几天」「病假工资怎么算」「采购 6 万元需要谁审批」。
 
 ### 配置项
