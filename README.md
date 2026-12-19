@@ -342,6 +342,8 @@ curl -s -X POST http://127.0.0.1:8080/api/v1/auth/token \
 
 控制台会自动用本文档的演示凭据获取 Token，顶栏可切换凭据（保存在 localStorage）。memory 模式下回答为模板拼接，控制台主要用于验证协议与检索链路。
 
+仓库自带一份完整的示例知识库文档 [docs/samples/enterprise-handbook.md](docs/samples/enterprise-handbook.md)（星云科技企业管理规章制度汇编，17 章 155 条、约 1.28 万字，覆盖入职、考勤、休假、薪酬、绩效、差旅、报销、采购、信息安全、保密等）。在控制台「知识库」页的「文件上传」里选它即可入库，213 个片段，之后可以直接问「年假有几天」「病假工资怎么算」「采购 6 万元需要谁审批」。
+
 ### 配置项
 
 全部变量见 [.env.example](.env.example)，最常改的几个：
@@ -616,6 +618,8 @@ python eval/run_token_compare.py    # → eval/reports/token_compare.{json,md}
 │   └── reports/                   # 评测产物
 ├── tests/                         # 71 个集成用例（unittest）
 └── docs/                          # PRD / 设计 / 测试报告 / 图示
+    └── samples/
+        └── enterprise-handbook.md   # 示例知识库文档（17 章 155 条，可直接上传入库）
 ```
 
 ## 关键设计取舍
