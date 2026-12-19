@@ -8,6 +8,7 @@ import com.enterprise.kb.gateway.common.ApiTypes.ErrorCode;
 import com.enterprise.kb.gateway.dto.AgentDtos.AgentInvokeRequest;
 import com.enterprise.kb.gateway.dto.AgentDtos.AgentInvokeResponse;
 import com.enterprise.kb.gateway.dto.DocumentDtos.ChunkResponse;
+import com.enterprise.kb.gateway.dto.DocumentDtos.DocListResponse;
 import com.enterprise.kb.gateway.dto.DocumentDtos.IngestRequest;
 import com.enterprise.kb.gateway.dto.DocumentDtos.IngestResponse;
 import com.enterprise.kb.gateway.dto.DocumentDtos.RetrieveRequest;
@@ -121,6 +122,21 @@ public class DocumentService {
             return Mono.error(new ApiException(ErrorCode.INVALID_PARAM, "sessionId 格式不合法"));
         }
         return agentClient.invoke(request, requestId).onErrorMap(this::mapError);
+    }
+
+    /** 文档列表（只读，代理 Python /internal/docs）。 */
+    public Mono<DocListResponse> listDocs(String requestId) {
+        return agentClient.listDocs(requestId).onErrorMap(this::mapError);
+    }
+
+    /** MCP 工具声明列表。 */
+    public Mono<Map<String, Object>> listTools(String requestId) {
+        return agentClient.tools(requestId).onErrorMap(this::mapError);
+    }
+
+    /** MCP 工具声明热加载。 */
+    public Mono<Map<String, Object>> reloadTools(String requestId) {
+        return agentClient.reloadTools(requestId).onErrorMap(this::mapError);
     }
 
     private Throwable mapError(Throwable throwable) {

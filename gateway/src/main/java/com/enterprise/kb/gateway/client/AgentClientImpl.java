@@ -11,6 +11,7 @@ import com.enterprise.kb.gateway.dto.AgentDtos.HealthView;
 import com.enterprise.kb.gateway.dto.ChatDtos.ChatEvent;
 import com.enterprise.kb.gateway.dto.ChatDtos.ChatRequest;
 import com.enterprise.kb.gateway.dto.DocumentDtos.ChunkResponse;
+import com.enterprise.kb.gateway.dto.DocumentDtos.DocListResponse;
 import com.enterprise.kb.gateway.dto.DocumentDtos.IngestRequest;
 import com.enterprise.kb.gateway.dto.DocumentDtos.IngestResponse;
 import com.enterprise.kb.gateway.dto.DocumentDtos.RetrieveRequest;
@@ -169,6 +170,42 @@ public class AgentClientImpl implements AgentClient {
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, this::mapError)
                 .bodyToMono(new ParameterizedTypeReference<ApiResponse<HealthView>>() { })
+                .transformDeferred(CircuitBreakerOperator.of(circuitBreaker))
+                .flatMap(this::unwrap);
+    }
+
+    @Override
+    public Mono<DocListResponse> listDocs(String requestId) {
+        return webClient.get()
+                .uri("/internal/docs")
+                .header(ApiTypes.HEADER_REQUEST_ID, requestId)
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, this::mapError)
+                .bodyToMono(new ParameterizedTypeReference<ApiResponse<DocListResponse>>() { })
+                .transformDeferred(CircuitBreakerOperator.of(circuitBreaker))
+                .flatMap(this::unwrap);
+    }
+
+    @Override
+    public Mono<Map<String, Object>> tools(String requestId) {
+        return webClient.get()
+                .uri("/internal/tools/list")
+                .header(ApiTypes.HEADER_REQUEST_ID, requestId)
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, this::mapError)
+                .bodyToMono(new ParameterizedTypeReference<ApiResponse<Map<String, Object>>>() { })
+                .transformDeferred(CircuitBreakerOperator.of(circuitBreaker))
+                .flatMap(this::unwrap);
+    }
+
+    @Override
+    public Mono<Map<String, Object>> reloadTools(String requestId) {
+        return webClient.post()
+                .uri("/internal/tools/reload")
+                .header(ApiTypes.HEADER_REQUEST_ID, requestId)
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, this::mapError)
+                .bodyToMono(new ParameterizedTypeReference<ApiResponse<Map<String, Object>>>() { })
                 .transformDeferred(CircuitBreakerOperator.of(circuitBreaker))
                 .flatMap(this::unwrap);
     }

@@ -163,6 +163,14 @@ async def _ingest_one(
 
     if docstore.exists(doc_id, fingerprint):
         existing = docstore.get_doc(doc_id) or {}
+        if settings.mode == "memory":
+            # memory 向量库在进程内，服务重启后向量丢失，而 SQLite 里的文档元数据仍在。
+            # 若重复判定直接返回，该文档会永久检索不到；这里幂等补写向量。
+            # real 模式下 Milvus 持久化，不触发补写。
+            vectors = await asyncio.to_thread(
+                _embed_with_gate, request, [chunk.text for chunk in chunks]
+            )
+            request.app.state.components["vector_store"].upsert(doc_id, chunks, vectors)
         return {
             "docId": doc_id,
             "ok": True,
@@ -376,6 +384,14 @@ async def retrieve(payload: RetrieveRequest, request: Request) -> Dict[str, Any]
         latencyMs=0,
     )
     return _ok(data)
+
+
+@router.get("/docs")
+async def list_docs(request: Request, limit: int = 100) -> Dict[str, Any]:
+    """列出已入库文档元信息（按入库时间倒序，最多 limit 条）。"""
+    store = request.app.state.components["docstore"]
+    docs = await asyncio.to_thread(store.list_documents, limit)
+    return _ok({"docs": docs, "count": len(docs)})
 
 
 @router.get("/docs/{doc_id}/chunks/{chunk_id}")

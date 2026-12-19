@@ -157,9 +157,16 @@ public class ChatService {
                             donePayload.set(payload);
                             CachedAnswer cached = new CachedAnswer(
                                     payload.answer(), payload.citationIds(), citations, payload);
-                            cache.put(cacheKey, cached)
-                                    .onErrorResume(exception -> Mono.empty())
-                                    .subscribe();
+                            // 降级/无引用的回答不入缓存：知识库还是空的时候命中一次，
+                            // 会把「未命中相关段落」固化在缓存里，后续补文档也查不出来。
+                            boolean cacheable = !payload.degraded()
+                                    && payload.citationIds() != null
+                                    && !payload.citationIds().isEmpty();
+                            if (cacheable) {
+                                cache.put(cacheKey, cached)
+                                        .onErrorResume(exception -> Mono.empty())
+                                        .subscribe();
+                            }
                         }
                         default -> {
                             // token/citation/result/done/error 之外的事件忽略

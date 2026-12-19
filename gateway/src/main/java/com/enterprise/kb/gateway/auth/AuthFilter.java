@@ -80,6 +80,7 @@ public class AuthFilter implements WebFilter {
         }
         return "/".equals(path)
                 || "/index.html".equals(path)
+                || path.startsWith("/assets/")
                 || "/actuator/health".equals(path)
                 || "/health".equals(path)
                 || path.startsWith("/actuator/health/");

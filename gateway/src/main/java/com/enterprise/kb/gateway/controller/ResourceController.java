@@ -8,6 +8,7 @@ import com.enterprise.kb.gateway.degradation.LocalFallbackService;
 import com.enterprise.kb.gateway.dto.AgentDtos.AgentInvokeRequest;
 import com.enterprise.kb.gateway.dto.AgentDtos.AgentInvokeResponse;
 import com.enterprise.kb.gateway.dto.DocumentDtos.ChunkResponse;
+import com.enterprise.kb.gateway.dto.DocumentDtos.DocListResponse;
 import com.enterprise.kb.gateway.dto.DocumentDtos.IngestRequest;
 import com.enterprise.kb.gateway.dto.DocumentDtos.IngestResponse;
 import com.enterprise.kb.gateway.dto.DocumentDtos.RetrieveRequest;
@@ -126,6 +127,24 @@ public class ResourceController {
     public Mono<ApiResponse<AgentInvokeResponse>> invoke(
             @RequestBody AgentInvokeRequest request, ServerWebExchange exchange) {
         return documentService.invoke(request, requestId(exchange)).map(ApiResponse::ok);
+    }
+
+    /** 文档列表（只读）：供控制台查看已入库文档。 */
+    @GetMapping("/api/v1/docs")
+    public Mono<ApiResponse<DocListResponse>> listDocs(ServerWebExchange exchange) {
+        return documentService.listDocs(requestId(exchange)).map(ApiResponse::ok);
+    }
+
+    /** MCP 工具声明列表（只读）。 */
+    @GetMapping("/api/v1/tools")
+    public Mono<ApiResponse<Map<String, Object>>> listTools(ServerWebExchange exchange) {
+        return documentService.listTools(requestId(exchange)).map(ApiResponse::ok);
+    }
+
+    /** MCP 工具声明热加载。 */
+    @PostMapping("/api/v1/tools/reload")
+    public Mono<ApiResponse<Map<String, Object>>> reloadTools(ServerWebExchange exchange) {
+        return documentService.reloadTools(requestId(exchange)).map(ApiResponse::ok);
     }
 
     /** I7 /health 别名：overall 恒 UP，details.kbAgent.reachable 反映 Python 可达性（A7）。 */

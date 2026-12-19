@@ -248,6 +248,27 @@ class SQLiteDocStore(DocStore):
                 "createdAt": row["created_at"],
             }
 
+    def list_documents(self, limit: int = 100) -> List[Dict[str, Any]]:
+        """按入库时间倒序列出文档元信息（最多 limit 条，上限 500）。"""
+        safe_limit = max(1, min(500, int(limit or 100)))
+        with self._lock, self._connect() as conn:
+            rows = conn.execute(
+                "SELECT doc_id, title, source, content_hash, chunk_count, created_at "
+                "FROM documents ORDER BY created_at DESC, doc_id ASC LIMIT ?",
+                (safe_limit,),
+            ).fetchall()
+            return [
+                {
+                    "docId": row["doc_id"],
+                    "title": row["title"],
+                    "source": row["source"],
+                    "contentHash": row["content_hash"],
+                    "chunkCount": row["chunk_count"],
+                    "createdAt": row["created_at"],
+                }
+                for row in rows
+            ]
+
     def query_select(self, sql: str, params: Dict[str, Any], allowlist: Optional[List[str]] = None) -> List[Dict[str, Any]]:
         """执行白名单 SELECT，全部参数绑定，返回字典列表。"""
         from app.config import get_settings  # noqa: PLC0415 - 避免配置模块循环依赖
@@ -412,6 +433,28 @@ class MySQLDocStore(DocStore):
                 "chunkCount": row[4],
                 "createdAt": row[5],
             }
+
+    def list_documents(self, limit: int = 100) -> List[Dict[str, Any]]:
+        """按入库时间倒序列出文档元信息（最多 limit 条，上限 500）。"""
+        safe_limit = max(1, min(500, int(limit or 100)))
+        with self._connect() as conn, conn.cursor() as cursor:
+            cursor.execute(
+                "SELECT doc_id,title,source,content_hash,chunk_count,created_at "
+                "FROM documents ORDER BY created_at DESC, doc_id ASC LIMIT %s",
+                (safe_limit,),
+            )
+            rows = cursor.fetchall()
+        return [
+            {
+                "docId": row[0],
+                "title": row[1],
+                "source": row[2],
+                "contentHash": row[3],
+                "chunkCount": row[4],
+                "createdAt": row[5],
+            }
+            for row in rows
+        ]
 
     def query_select(self, sql: str, params: Dict[str, Any], allowlist: Optional[List[str]] = None) -> Dict[str, Any]:
         """MySQL 侧由 executor 生成 %s 绑定 SQL；这里执行。"""

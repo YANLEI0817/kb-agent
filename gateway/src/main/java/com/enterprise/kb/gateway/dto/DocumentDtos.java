@@ -69,4 +69,22 @@ public final class DocumentDtos {
             int count,
             boolean clamped) {
     }
+
+    /** 文档元信息（GET /api/v1/docs 列表项）。 */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record DocSummary(
+            String docId,
+            String title,
+            String source,
+            String contentHash,
+            int chunkCount,
+            String createdAt) {
+    }
+
+    /** 文档列表响应。 */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record DocListResponse(
+            List<DocSummary> docs,
+            int count) {
+    }
 }

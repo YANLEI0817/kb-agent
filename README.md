@@ -328,13 +328,19 @@ curl -s -X POST http://127.0.0.1:8080/api/v1/auth/token \
 
 ### 浏览器打开演示控制台
 
-两个服务起来后，访问 **http://127.0.0.1:8080/** 即可。网关内置了一个单文件控制台（`gateway/src/main/resources/static/index.html`），无外部依赖、可离线使用，支持：
+两个服务起来后，访问 **http://127.0.0.1:8080/** 即可。网关内置了一个多视图控制台（`gateway/src/main/resources/static/`，原生 JS，无外部依赖、可离线使用），共 7 个视图：
 
-- 获取 Token、把示例制度文档入库
-- 流式问答：逐 token 打字、引用卡片、点「查看原文」跳回对应片段
-- 纯检索与 Agent 工单路由两个辅助入口，以及缓存命中、降级、首字耗时等元信息
+| 视图 | 能做什么 |
+|---|---|
+| 总览 | 服务状态、内存与并发占用、解析能力、最近问答与快速入口 |
+| 智能问答 | 多轮对话、逐 token 流式输出、引用卡片与「查看原文」、缓存/降级/首字耗时 |
+| 知识库 | 文本或文件（txt/md/pdf/docx）入库、解析信息回显、已入库文档清单 |
+| 检索调试 | 调 topK 看召回与重排得分、片段定位信息与全文展开 |
+| Agent 路由 | 意图置信度、路由决策、工具名、重试/重路由次数、结果 JSON |
+| MCP 工具 | 已声明工具的参数结构，支持一键热加载 |
+| 系统状态 | 完整健康详情（内存、并发闸、解析器、其他组件）与原始 JSON |
 
-页面默认填的是 `.env.example` 里的演示凭据。memory 模式下回答为模板拼接，控制台主要用于验证协议与检索链路。
+控制台会自动用本文档的演示凭据获取 Token，顶栏可切换凭据（保存在 localStorage）。memory 模式下回答为模板拼接，控制台主要用于验证协议与检索链路。
 
 ### 配置项
 
@@ -393,7 +399,14 @@ curl -s -X POST http://127.0.0.1:8080/api/v1/docs/ingest \
   -F "docId=handbook"
 ```
 
-同一 `docId` 重复提交相同内容时返回 `duplicate=true`，不会产生重复向量。
+同一 `docId` 重复提交相同内容时返回 `duplicate=true`，不会产生重复向量。memory 模式下若服务重启过（进程内向量已丢失），重复提交同一文档会幂等补写向量，无需换 `docId`。
+
+查看已入库文档：
+
+```bash
+curl -s http://127.0.0.1:8080/api/v1/docs -H "Authorization: Bearer $TOKEN"
+# → {"code":"OK","data":{"docs":[{"docId":"hr-policy","title":"","source":"","chunkCount":4,"createdAt":"..."}],"count":1}}
+```
 
 ### 3. 流式问答（SSE）
 
@@ -459,7 +472,11 @@ curl -s -X POST http://127.0.0.1:8080/api/v1/agent/invoke \
 ### 7. 查看与热加载 MCP 工具
 
 ```bash
-# 需要内网 Token，不经网关
+# 经网关（需 Bearer Token，控制台「MCP 工具」页用的就是这两个）
+curl -s http://127.0.0.1:8080/api/v1/tools -H "Authorization: Bearer $TOKEN"
+curl -s -X POST http://127.0.0.1:8080/api/v1/tools/reload -H "Authorization: Bearer $TOKEN"
+
+# 直连 Python 内部接口（需内网 Token，不外露）
 curl -s http://127.0.0.1:8001/internal/tools/list \
   -H "X-Internal-Token: change-me-internal-token"
 
@@ -578,7 +595,9 @@ python eval/run_token_compare.py    # → eval/reports/token_compare.{json,md}
 │       │   └── GatewayApplication.java
 │       └── resources/
 │           ├── application.yml
-│           └── static/index.html  # 内置演示控制台（单文件，无外部依赖）
+│           └── static/            # 多视图演示控制台（原生 JS）
+│               ├── index.html
+│               └── assets/app.css · app.js
 ├── agent/                         # Python 服务
 │   ├── requirements.txt
 │   └── app/
@@ -610,6 +629,10 @@ python eval/run_token_compare.py    # → eval/reports/token_compare.{json,md}
 **为什么保留规则版 Agent 而不强依赖 LangGraph。** 可选依赖缺失时，规则版保证功能不缺失（三类路由仍然可用），只是决策质量下降。这样 CI 和离线环境都不需要装 LLM SDK。
 
 **为什么分块要带 `index_offset`。** 一个文档可能解析出多个段落块，每块独立切分时如果下标从 0 开始，`chunkId` 就会重复，引用跳转会指错。这个 bug 在早期版本真实存在过，已修复并加了回归用例。
+
+**为什么降级或零引用的回答不进缓存。** 知识库还是空的时候问一次，如果缓存了「未命中相关段落」这种降级回答，之后补完文档再问同一句，读到的仍是缓存里的空答案。所以网关只在 `degraded=false` 且 `citationIds` 非空时才写缓存。
+
+**为什么 memory 模式重复入库要补写向量。** memory 的向量存在进程内，SQLite 里的文档元数据却会持久化。服务重启后向量没了、元数据还在，重复判定会直接把请求判成 duplicate 而不写向量，文档就永远检索不到。因此 `RAG_MODE=memory` 下 duplicate 分支会幂等补写一次向量；real 模式 Milvus 持久化，不受影响。
 
 ## 常见问题
 

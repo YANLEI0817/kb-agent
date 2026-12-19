@@ -122,6 +122,11 @@ class DocStore(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    def list_documents(self, limit: int = 100) -> List[Dict[str, Any]]:
+        """按入库时间倒序列出文档元信息（最多 limit 条）。"""
+        raise NotImplementedError
+
+    @abstractmethod
     def query_select(self, sql: str, params: Dict[str, Any]) -> List[Dict[str, Any]]:
         """执行白名单 SELECT（绑定参数），返回字典列表。"""
         raise NotImplementedError

@@ -6,6 +6,7 @@ import com.enterprise.kb.gateway.dto.AgentDtos.HealthView;
 import com.enterprise.kb.gateway.dto.ChatDtos.ChatEvent;
 import com.enterprise.kb.gateway.dto.ChatDtos.ChatRequest;
 import com.enterprise.kb.gateway.dto.DocumentDtos.ChunkResponse;
+import com.enterprise.kb.gateway.dto.DocumentDtos.DocListResponse;
 import com.enterprise.kb.gateway.dto.DocumentDtos.IngestRequest;
 import com.enterprise.kb.gateway.dto.DocumentDtos.IngestResponse;
 import com.enterprise.kb.gateway.dto.DocumentDtos.RetrieveRequest;
@@ -31,4 +32,13 @@ public interface AgentClient {
     Mono<AgentInvokeResponse> invoke(AgentInvokeRequest request, String requestId);
 
     Mono<HealthView> health(String requestId);
+
+    /** 文档列表（Python /internal/docs）。 */
+    Mono<DocListResponse> listDocs(String requestId);
+
+    /** MCP 工具声明列表（Python /internal/tools/list）。 */
+    Mono<Map<String, Object>> tools(String requestId);
+
+    /** 热加载 MCP 工具声明（Python /internal/tools/reload）。 */
+    Mono<Map<String, Object>> reloadTools(String requestId);
 }
